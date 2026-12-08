@@ -64,6 +64,8 @@ disk total of the panel therefore excludes attachment bytes.
 ## Requirements and limits
 
 - DeepSeek Harness `^0.2.3-alpha.4`, `web` profile.
+- Panel copy follows the DSH interface language and updates on a live switch;
+  the browser language is only a fallback when the locale service is absent.
 - Deletion is permanent: no trash, no undo, no soft-delete window.
 - Use one Harness instance while purging; concurrent instances can overwrite
   each other's workspace-store write.

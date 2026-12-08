@@ -54,6 +54,9 @@ Host's in-memory state stays consistent; the plugin never rewrites
 - DeepSeek Harness `^0.2.3-alpha.4` on the `web` profile.
 - Node.js 20 or newer (the Host half runs in the Harness process).
 
+Panel copy follows the DSH interface language and switches live; it falls back
+to the browser language only when the locale service is unavailable.
+
 ## Install
 
 From a checkout:

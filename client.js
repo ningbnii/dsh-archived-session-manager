@@ -105,19 +105,47 @@ window.__ModuleLoader__.load({
       confirmWord: 'DELETE',
     }
 
-    const ZH_ACTIVE = (() => {
-      try {
-        return String(navigator.language || '').toLowerCase().startsWith('zh')
-      } catch {
-        return true
-      }
-    })()
-    const L = ZH_ACTIVE ? ZH : EN
-    const t = (key, values) => {
-      const template = L[key] ?? key
+    /** Copy is chosen from the DSH locale service; navigator is only a fallback. */
+    function dictFor(active) {
+      return String(active || '').toLowerCase().startsWith('zh') ? ZH : EN
+    }
+
+    function translate(dict, key, values) {
+      const template = dict[key] ?? key
       if (!values) return template
       return template.replace(/\{(\w+)\}/g, (_, name) => (values[name] === undefined ? '' : String(values[name])))
     }
+
+    /** Set by `apply` from `ctx.locale`; null when the service is unavailable. */
+    let localeFace = null
+
+    function browserLanguage() {
+      try {
+        return String(navigator.language || '')
+      } catch {
+        return ''
+      }
+    }
+
+    const subscribeLocale = (notify) => (localeFace && typeof localeFace.subscribe === 'function'
+      ? localeFace.subscribe(notify)
+      : () => {})
+
+    const readLocale = () => {
+      const active = localeFace && typeof localeFace.getSnapshot === 'function'
+        ? localeFace.getSnapshot()?.active
+        : undefined
+      return active || browserLanguage()
+    }
+
+    /** uSES keeps live locale switches cheap; older React falls back to one read. */
+    const useActiveLocale = typeof React.useSyncExternalStore === 'function'
+      ? function useActiveLocaleWithStore() {
+        return React.useSyncExternalStore(subscribeLocale, readLocale, readLocale)
+      }
+      : function useActiveLocaleOnce() {
+        return readLocale()
+      }
 
     /** Human-readable byte count. */
     function formatBytes(bytes) {
@@ -183,8 +211,8 @@ window.__ModuleLoader__.load({
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
 .dshpa-badge.info{background:#eaf1ff;color:#2f5bd0}
-.dshpa-force{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#a12d2d;margin:0 0 12px;cursor:pointer}
-.dshpa-force input{margin-top:2px;flex:0 0 auto}
+.dshpa-force{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.5;color:#a12d2d;margin:0 0 12px;cursor:pointer}
+.dshpa-check{width:14px;height:14px;flex:0 0 auto;margin:2px 0 0;padding:0;border-radius:3px;accent-color:#dc2626;cursor:pointer}
 .dshpa-empty{padding:52px 20px;text-align:center;color:var(--dsw-alias-text-secondary,#6b7280)}
 .dshpa-empty strong{display:block;font-size:14px;color:var(--dsw-alias-text-primary,#1f2430);margin-bottom:6px}
 .dshpa-note{padding:10px 14px;font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);border-top:1px solid var(--dsw-alias-border-default,#eceff4)}
@@ -197,7 +225,8 @@ window.__ModuleLoader__.load({
   box-shadow:0 20px 50px rgba(10,15,25,.3);color:var(--dsw-alias-text-primary,#1f2430)}
 .dshpa-dialog h3{margin:0 0 8px;font-size:16px}
 .dshpa-dialog p{margin:0 0 14px;font-size:13px;color:var(--dsw-alias-text-secondary,#6b7280)}
-.dshpa-dialog input{width:100%;padding:8px 11px;border:1px solid var(--dsw-alias-border-default,#dce0e8);border-radius:8px;
+.dshpa-dialog .dshpa-alert{margin:0 0 12px}
+.dshpa-input{width:100%;padding:8px 11px;border:1px solid var(--dsw-alias-border-default,#dce0e8);border-radius:8px;
   font:inherit;font-size:13px;background:var(--dsw-alias-bg-secondary,#fbfcfe);color:inherit}
 .dshpa-dialog-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 `
@@ -216,6 +245,9 @@ window.__ModuleLoader__.load({
 
     /** Main panel: preview, select, confirm, purge, repeat. */
     function Panel() {
+      const active = useActiveLocale()
+      const L = dictFor(active)
+      const t = (key, values) => translate(L, key, values)
       const [state, setState] = useState({ status: 'loading', data: null, error: null })
       const [selected, setSelected] = useState(() => new Set())
       const [confirming, setConfirming] = useState(null)
@@ -474,21 +506,24 @@ window.__ModuleLoader__.load({
               { className: 'dshpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dshpa-confirm-title' },
               h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
               h('p', null, t('confirmBody', { size: formatBytes(selectedBytes || rows.filter((row) => confirming.includes(row.id)).reduce((total, row) => total + row.sizeBytes, 0)) })),
+              openCount > 0 ? h('div', { className: 'dshpa-alert' }, t('openWarning', { n: openCount })) : null,
               openCount > 0
                 ? h(
                   'label',
                   { className: 'dshpa-force' },
                   h('input', {
                     type: 'checkbox',
+                    className: 'dshpa-check',
                     checked: forceOpen,
                     disabled: busy,
                     onChange: (event) => setForceOpen(event.target.checked),
                   }),
-                  h('span', null, `${t('openWarning', { n: openCount })} ${t('forceLabel')}`),
+                  h('span', null, t('forceLabel')),
                 )
                 : null,
               h('input', {
                 type: 'text',
+                className: 'dshpa-input',
                 value: typed,
                 placeholder: t('confirmHint'),
                 autoFocus: true,
@@ -515,6 +550,12 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        try {
+          localeFace = (ctx && (typeof ctx.get === 'function' ? ctx.get('locale') : ctx.locale)) || null
+        } catch {
+          /* locale is optional; the panel falls back to the browser language */
+          localeFace = null
+        }
         const slots = ctx && ctx.slots
         if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') return
         const register = () => {
@@ -523,7 +564,7 @@ window.__ModuleLoader__.load({
             name: 'sidebar.panellist',
             id: 'purge-archived',
             order: 74,
-            label: () => t('title'),
+            label: () => translate(dictFor(readLocale()), 'title'),
           }, HeaderIcon)))
           disposers.push(slots.inject('main', () => slots.register({
             name: 'main',
