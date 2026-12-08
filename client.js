@@ -590,8 +590,6 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [importing, setImporting] = useState(false)
       const [importResult, setImportResult] = useState(null)
       const fileInput = useRef(null)
-      const busyRef = useRef(false)
-      const importingRef = useRef(false)
       const [sortKey, setSortKey] = useState('size')
       const [sortDir, setSortDir] = useState('desc')
       const [notice, setNotice] = useState(null)
@@ -605,9 +603,6 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           mounted.current = false
         }
       }, [])
-
-      busyRef.current = busy
-      importingRef.current = importing
 
       const load = useCallback(async () => {
         setState((current) => ({ ...current, status: current.data ? 'refreshing' : 'loading', error: null }))
@@ -860,14 +855,14 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       /** Archiving happens in another view: reload the moment the archive set moves. */
       useEffect(() => subscribeArchiveSet(() => load()), [load])
 
-      /** Slow fallback for anything the subscription cannot see. */
+      /** No timer: reloading when the page becomes visible again is enough. */
       useEffect(() => {
-        const interval = setInterval(() => {
-          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
-          if (busyRef.current || importingRef.current) return
-          load()
-        }, 30000)
-        return () => clearInterval(interval)
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined
+        const onVisible = () => {
+          if (document.visibilityState === 'visible') load()
+        }
+        document.addEventListener('visibilitychange', onVisible)
+        return () => document.removeEventListener('visibilitychange', onVisible)
       }, [load])
 
       useEffect(() => {

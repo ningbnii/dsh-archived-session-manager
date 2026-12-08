@@ -113,9 +113,9 @@ test('the panel can import an exported archive', () => {
 })
 
 test('the panel refreshes itself and re-lists after an import', () => {
-  assert.equal(source.includes('setInterval('), true)
-  assert.equal(source.includes('}, 30000)'), true)
-  assert.equal(source.includes("document.visibilityState === 'hidden'"), true)
+  assert.equal(source.includes('setInterval('), false, 'no timer may remain')
+  assert.equal(source.includes("addEventListener('visibilitychange'"), true)
+  assert.equal(source.includes("document.visibilityState === 'visible'"), true)
   assert.equal(source.includes('sessionsService()'), true)
   assert.equal(source.includes('subscribeArchiveSet('), true)
   assert.equal(source.includes("clientCtx.get('workspaces')"), true)
