@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
       importedSubagents: '{n} 个子会话未导入',
       importFailed: '导入失败',
       importCodes: {
-        'already-exists': '该会话已存在',
+        'already-exists': '该会话已存在；先彻底删除它，或换一台机器导入',
         'format-mismatch': '导出包的格式版本与当前不一致',
         'forked-unsupported': '分叉会话暂不支持导入',
         'missing-log': '导出包里没有会话日志',
@@ -132,7 +132,7 @@ window.__ModuleLoader__.load({
       importedSubagents: '{n} subagent(s) not imported',
       importFailed: 'Import failed',
       importCodes: {
-        'already-exists': 'that session already exists',
+        'already-exists': 'that session already exists; delete it first, or import on another machine',
         'format-mismatch': 'the archive format version does not match this build',
         'forked-unsupported': 'forked sessions cannot be imported yet',
         'missing-log': 'the archive has no session log',
