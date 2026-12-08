@@ -77,6 +77,16 @@ Remove it with:
 dsh plugin --profile web remove dsh-purge-archived
 ```
 
+## Design
+
+![Panel, light theme](docs/screenshots/panel-light.png)
+
+![Panel, dark theme](docs/screenshots/panel-dark.png)
+
+A flat ledger rather than a card: hairlines, tabular sizes, mono ids, and one
+loud action. The delete button states its scope in its label — the selection
+when there is one, every deletable session otherwise.
+
 ## Usage
 
 1. Archive the sessions you no longer need (session row → **Archive**).
