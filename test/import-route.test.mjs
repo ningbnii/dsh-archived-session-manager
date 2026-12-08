@@ -15,6 +15,7 @@ function services(calls) {
     attachSession: async (id) => calls.push(['attach', id]),
   }
   return {
+    sessionPersistence: { stat: async () => undefined },
     workspaceRegistry: {
       list: () => [workspace],
       unarchiveSession: async (id) => calls.push(['unarchive', id]),
@@ -116,4 +117,40 @@ test('route exposes the streaming body mode', () => {
   assert.equal(route.path, IMPORT_PATH)
   assert.equal(route.requestBody, 'streaming')
   assert.deepEqual(route.methods, ['POST'])
+})
+
+test('refuses when storage still has the session', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'dshpa-import-'))
+  try {
+    const paths = resolvePaths({ DSH_HOME: home }, {})
+    const ctx = services([])
+    ctx.sessionPersistence = { stat: async () => ({ header: { id: 'x' } }) }
+    const route = createImportRoute({ ctx, paths })
+    const zip = buildZip([{ name: 'session.v4.jsonl', data: sessionLog() }])
+    const response = await route.fetch(upload(zip))
+    const payload = await response.json()
+    assert.equal(response.status, 409)
+    assert.equal(payload.code, 'already-exists')
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('proceeds when storage reports no such session', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'dshpa-import-'))
+  try {
+    const paths = resolvePaths({ DSH_HOME: home }, {})
+    const calls = []
+    const ctx = services(calls)
+    ctx.sessionPersistence = { stat: async (id) => { calls.push(['stat', id]); return undefined } }
+    const route = createImportRoute({ ctx, paths })
+    const zip = buildZip([{ name: 'session.v4.jsonl', data: sessionLog() }])
+    const response = await route.fetch(upload(zip))
+    const payload = await response.json()
+    assert.equal(response.status, 200)
+    assert.equal(payload.ok, true)
+    assert.deepEqual(calls[0], ['stat', 'session-11111111-2222-3333-4444-555555555555'])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
 })
