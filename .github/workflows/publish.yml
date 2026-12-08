@@ -4,9 +4,9 @@
 #   - push a v* tag (the normal path: bump package.json, tag, push the tag)
 #   - run it by hand from the Actions tab, with an optional dry run
 #
-# Authentication: the job uses NPM_TOKEN when that secret exists, and otherwise
-# falls back to npm trusted publishing (OIDC), which needs no secret once the
-# package's npm settings name this repository and workflow.
+# Authentication is npm trusted publishing (OIDC): the package's npm settings
+# name this repository and workflow, and the job proves its identity with a
+# workflow token. No publish credential is stored in the repository.
 name: publish
 
 on:
@@ -38,7 +38,6 @@ jobs:
         with:
           # npm 11.5+ is required for the OIDC exchange.
           node-version: 24
-          registry-url: https://registry.npmjs.org
 
       - name: Diagnose the publish path
         run: |
@@ -65,8 +64,6 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish --provenance --access public --dry-run

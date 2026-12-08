@@ -153,10 +153,10 @@ git tag v1.0.1 && git push origin v1.0.1
 `.github/workflows/publish.yml` then runs the tests, refuses a tag that
 disagrees with `package.json`, and publishes with npm provenance.
 
-Authentication uses the `NPM_TOKEN` secret when it exists, and falls back to
-**npm trusted publishing** (OIDC, no secret) once the package's settings on
-npmjs.com name this repository and workflow (`publish.yml`). The workflow can
-also be started by hand from the Actions tab, with an optional dry run.
+Authentication is **npm trusted publishing**: the package's settings on npmjs.com
+name this repository and workflow (`publish.yml`), and the job proves its
+identity over OIDC. No publish credential is stored in the repository. The
+workflow can also be started by hand from the Actions tab, with a dry run.
 
 ## Development
 
