@@ -1,5 +1,7 @@
 # Archived session purge
 
+English | [简体中文](README.zh.md)
+
 DeepSeek Harness can archive a session, but it has no delete-session
 primitive: `SessionPersistence` exposes create/open/flush/stat/list, and
 `workspaceRegistry` exposes archive/unarchive/pin only. Archiving records an
@@ -113,8 +115,8 @@ when there is one, every deletable session otherwise.
 Each row can also be **exported**: the host streams one ZIP with the session
 log, its subagent logs and every referenced attachment. The download lands
 in your browser, so it is a copy on another disk — which is the point when
-you are reclaiming this one. Exports are archives, not a trash bin: the
-ZIP cannot be imported back as a session.
+you are reclaiming this one. An export is a portable archive: the Import
+action below can load it back as a session.
 
 Each row also offers **Restore**, and the toolbar restores the whole selection.
 A restore only removes the archive marker: the log, the projection cache and the
@@ -129,8 +131,10 @@ content. The archive's format version must match this DSH build, an existing
 session id is never overwritten, forked sessions are refused, and subagent logs
 are counted but not imported.
 
-The panel refreshes itself after a deletion; the sidebar list drops the
-sessions once the Host re-lists them.
+The panel reloads the moment the archive set changes, so a session archived
+from another view appears immediately; it also reloads when the page becomes
+visible again. After an import the panel asks the session service to re-list,
+so the sidebar shows the new session without a page refresh.
 
 ## Development
 
