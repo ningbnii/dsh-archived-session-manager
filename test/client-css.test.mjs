@@ -120,3 +120,12 @@ test('the panel refreshes itself and re-lists after an import', () => {
   assert.equal(source.includes('sessions.refresh()'), true)
   assert.equal(source.includes("clientCtx.get('sessions')"), true)
 })
+
+test('notices dismiss themselves and can be closed', () => {
+  assert.equal(source.includes('setResult(null), 8000'), true)
+  assert.equal(source.includes('setNotice(null), 6000'), true)
+  assert.equal(source.includes('setImportResult(null), 8000'), true)
+  assert.equal(source.includes('setActionError(null), 15000'), true)
+  assert.equal(source.includes('dshpa-alert-close'), true)
+  assert.equal(source.includes("t('dismiss')"), true)
+})

@@ -37,6 +37,7 @@ window.__ModuleLoader__.load({
       importedSkipped: '{n} 个附件被跳过',
       importedSubagents: '{n} 个子会话未导入',
       importFailed: '导入失败',
+      dismiss: '关闭',
       importCodes: {
         'already-exists': '该会话已存在；先彻底删除它，或换一台机器导入',
         'format-mismatch': '导出包的格式版本与当前不一致',
@@ -132,6 +133,7 @@ window.__ModuleLoader__.load({
       importedSkipped: '{n} attachment(s) skipped',
       importedSubagents: '{n} subagent(s) not imported',
       importFailed: 'Import failed',
+      dismiss: 'Dismiss',
       importCodes: {
         'already-exists': 'that session already exists; delete it first, or import on another machine',
         'format-mismatch': 'the archive format version does not match this build',
@@ -481,6 +483,10 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
 .dshpa-empty strong{display:block;font-size:14px;font-weight:600;color:var(--p-ink);margin-bottom:6px}
 .dshpa-alert{margin-bottom:14px;padding:10px 12px;border:1px solid #E4E6EA;border-color:color-mix(in srgb,var(--p-ink) 12%,transparent);
   border-radius:8px;background:var(--p-tint);color:var(--p-ink2);font-size:12.5px;line-height:1.55}
+.dshpa-alert{position:relative;padding-right:34px}
+.dshpa-alert-close{position:absolute;top:6px;right:8px;width:22px;height:22px;padding:0;border:0;border-radius:5px;
+  background:none;color:inherit;opacity:.5;font-size:15px;line-height:1;cursor:pointer}
+.dshpa-alert-close:hover{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent)}
 .dshpa-alert strong{font-weight:600;color:var(--p-ink)}
 .dshpa-alert.error{border-color:color-mix(in srgb,var(--p-danger) 32%,transparent);background:var(--p-danger-tint);color:var(--p-danger)}
 .dshpa-alert.error strong{color:var(--p-danger)}
@@ -782,6 +788,31 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         }
       }
 
+      /** Results and notices are transient; errors stay long enough to read. */
+      useEffect(() => {
+        if (result === null) return undefined
+        const timer = setTimeout(() => setResult(null), 8000)
+        return () => clearTimeout(timer)
+      }, [result])
+
+      useEffect(() => {
+        if (notice === null) return undefined
+        const timer = setTimeout(() => setNotice(null), 6000)
+        return () => clearTimeout(timer)
+      }, [notice])
+
+      useEffect(() => {
+        if (importResult === null) return undefined
+        const timer = setTimeout(() => setImportResult(null), 8000)
+        return () => clearTimeout(timer)
+      }, [importResult])
+
+      useEffect(() => {
+        if (actionError === null) return undefined
+        const timer = setTimeout(() => setActionError(null), 15000)
+        return () => clearTimeout(timer)
+      }, [actionError])
+
       /** Keep the list live: archiving happens in another view of the same app. */
       useEffect(() => {
         const interval = setInterval(() => {
@@ -883,6 +914,12 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
             ? h(
               'div',
               { className: 'dshpa-alert ok' },
+              h('button', {
+                type: 'button',
+                className: 'dshpa-alert-close',
+                'aria-label': t('dismiss'),
+                onClick: () => setResult(null),
+              }, '×'),
               h('strong', null, t('resultTitle')),
               h(
                 'ul',
@@ -906,16 +943,43 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
             : null,
 
           actionError
-            ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`)
+            ? h(
+              'div',
+              { className: 'dshpa-alert error' },
+              h('button', {
+                type: 'button',
+                className: 'dshpa-alert-close',
+                'aria-label': t('dismiss'),
+                onClick: () => setActionError(null),
+              }, '×'),
+              h('strong', null, t('errorTitle')),
+              ` — ${actionError}`,
+            )
             : null,
           notice
-            ? h('div', { className: `dshpa-alert ${noticeFailed ? 'error' : 'ok'}` }, noticeText(notice))
+            ? h(
+              'div',
+              { className: `dshpa-alert ${noticeFailed ? 'error' : 'ok'}` },
+              h('button', {
+                type: 'button',
+                className: 'dshpa-alert-close',
+                'aria-label': t('dismiss'),
+                onClick: () => setNotice(null),
+              }, '×'),
+              noticeText(notice),
+            )
             : null,
 
           importResult
             ? h(
               'div',
               { className: 'dshpa-alert ok' },
+              h('button', {
+                type: 'button',
+                className: 'dshpa-alert-close',
+                'aria-label': t('dismiss'),
+                onClick: () => setImportResult(null),
+              }, '×'),
               h('strong', null, t('importedTitle')),
               h(
                 'ul',

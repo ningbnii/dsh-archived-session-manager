@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-archived",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "One-click permanent deletion of archived DeepSeek Harness sessions, with preview, safety guards and a Web panel.",
   "license": "MIT",
   "type": "module",
