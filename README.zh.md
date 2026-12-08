@@ -62,6 +62,8 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-archived-session-manager
 dsh web
 ```
 
+这个包不声明任何安装脚本，也没有 Git 或远程 URL 依赖，所以在 npm 12 默认的安装期安全策略下照常安装。
+
 也可以在 Web 界面里走 **插件 → 添加插件**。
 
 卸载：

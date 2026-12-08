@@ -82,6 +82,9 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-archived-session-manager
 dsh web
 ```
 
+The package declares no install scripts and no Git or remote-URL dependencies, so it
+installs unchanged under npm 12's default install-time policy.
+
 Or install through **Plugins → Add plugin** in the Web UI.
 
 Remove it with:
