@@ -7,7 +7,7 @@ import { createRoute, ROUTE_PATH } from '../lib/route.js'
 import { resolvePaths } from '../lib/paths.js'
 
 /** Builds a throwaway DSH home and a route wired to fake Host services. */
-async function fixture({ live = false } = {}) {
+async function fixture({ agent } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'dshpa-route-'))
   const sessionDir = join(home, 'sessions', '--home-a--', 'session-a')
   await mkdir(sessionDir, { recursive: true })
@@ -43,7 +43,7 @@ async function fixture({ live = false } = {}) {
       unarchiveSession: async (id) => calls.push(['unarchive', id]),
       unpinSession: async (id) => calls.push(['unpin', id]),
     },
-    agents: { get: () => (live ? { status: 'running' } : undefined) },
+    agents: { get: () => agent },
   }
   const route = createRoute({ ctx, paths, config: {} })
   return { home, paths, route, calls, workspace, workspaceFile, sessionDir }
@@ -81,7 +81,8 @@ test('preview lists archived sessions with sizes and orphans', async () => {
     assert.equal(payload.preview.archived.length, 1)
     assert.equal(payload.preview.archived[0].id, 'session-a')
     assert.equal(payload.preview.archived[0].sizeBytes, 100)
-    assert.equal(payload.preview.archived[0].live, false)
+    assert.equal(payload.preview.archived[0].running, false)
+    assert.equal(payload.preview.archived[0].open, false)
     assert.deepEqual(payload.preview.orphans, [])
     assert.equal(payload.preview.totalBytes, 100)
     assert.equal(await readFile(workspaceFile, 'utf8'), before)
@@ -141,11 +142,62 @@ test('purging every archived session needs no ids', async () => {
 })
 
 test('a running session is refused by the Host', async () => {
-  const { route, home, sessionDir } = await fixture({ live: true })
+  const { route, home, sessionDir } = await fixture({ agent: { status: 'running' } })
   try {
     const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'] })
     assert.deepEqual(payload.report.removed, [])
-    assert.equal(payload.report.skipped[0].reason, 'live')
+    assert.equal(payload.report.skipped[0].reason, 'running')
+    assert.equal((await stat(sessionDir)).isDirectory(), true)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('an open idle session is listed as open and refused without force', async () => {
+  const cancelled = []
+  const { route, home, sessionDir } = await fixture({
+    agent: { status: 'idle', cancel: (cause) => cancelled.push(cause) },
+  })
+  try {
+    const preview = await invoke(route, { action: 'preview' })
+    assert.equal(preview.payload.preview.archived[0].open, true)
+    assert.equal(preview.payload.preview.archived[0].running, false)
+
+    const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'] })
+    assert.deepEqual(payload.report.removed, [])
+    assert.equal(payload.report.skipped[0].reason, 'open')
+    assert.equal((await stat(sessionDir)).isDirectory(), true)
+    assert.deepEqual(cancelled, [])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('force parks the agent and then deletes an open idle session', async () => {
+  const cancelled = []
+  const { route, home, sessionDir } = await fixture({
+    agent: { status: 'idle', cancel: (cause) => cancelled.push(cause) },
+  })
+  try {
+    const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'], force: true })
+    assert.deepEqual(payload.report.removed, ['session-a'])
+    assert.deepEqual(cancelled, [{ kind: 'disposed' }])
+    await assert.rejects(() => stat(sessionDir), /ENOENT/)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('force never deletes a running session', async () => {
+  const cancelled = []
+  const { route, home, sessionDir } = await fixture({
+    agent: { status: 'running', cancel: (cause) => cancelled.push(cause) },
+  })
+  try {
+    const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'], force: true })
+    assert.deepEqual(payload.report.removed, [])
+    assert.equal(payload.report.skipped[0].reason, 'running')
+    assert.deepEqual(cancelled, [])
     assert.equal((await stat(sessionDir)).isDirectory(), true)
   } finally {
     await rm(home, { recursive: true, force: true })

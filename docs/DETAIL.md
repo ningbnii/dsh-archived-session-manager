@@ -11,7 +11,8 @@ The sidebar entry **Archived session purge** opens a panel that lists every
 archived session known to the workspace store:
 
 - session id, its working-directory group, and its byte size,
-- whether an Agent still owns it (running sessions cannot be selected),
+- whether a turn is running (not selectable) or the session is merely open
+  in a tab (selectable, but needs the force acknowledgement),
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
@@ -42,7 +43,12 @@ in-memory registry stays consistent. The plugin never rewrites
 ## Guards
 
 - Unarchived sessions are rejected with `not-archived`.
-- Sessions with a live Agent are rejected with `live`.
+- Sessions whose Agent is running are rejected with `running`; the force
+  checkbox cannot bypass this.
+- Sessions still retained by an open view are rejected with `open` unless the
+  request carries `force`; forcing parks the Agent
+  (`cancel({ kind: 'disposed' })`) before the log is removed, so a stale tab
+  is less likely to write the session back.
 - The requesting session is rejected with `current-session`.
 - Missing logs are recorded as `not-found` and never deleted.
 - A filesystem failure skips that session with `fs-error`; the rest continue.

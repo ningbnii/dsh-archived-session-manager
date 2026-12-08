@@ -25,7 +25,10 @@ Host's in-memory state stays consistent; the plugin never rewrites
 ## Safety rules
 
 - Only archived sessions are eligible. An unarchived id is rejected.
-- A session with a live Agent is skipped, never deleted.
+- A session whose Agent is running is refused; stop the turn first.
+- A session that is still open in the UI (idle Agent) is refused by default;
+  deleting it requires the explicit force checkbox, which parks the Agent
+  before the log is removed.
 - The requesting session is skipped.
 - Deletion is ordered: the log directory first, then the pointers. A failed
   pointer write leaves a dangling id that the next preview reports as an
@@ -73,8 +76,10 @@ dsh plugin --profile web remove dsh-purge-archived
 
 1. Archive the sessions you no longer need (session row → **Archive**).
 2. Open **Archived session purge** in the sidebar.
-3. Review the list: id, directory, size and state. Running sessions cannot be
-   selected.
+3. Review the list: id, directory, size and state. `Running` means a turn is in
+   progress and cannot be selected; `Open` means the session is still retained
+   by an open view — selectable, but the confirmation asks you to acknowledge
+   deleting it (its tab may error afterwards).
 4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.

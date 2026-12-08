@@ -31,10 +31,13 @@ window.__ModuleLoader__.load({
       columnSize: '占用',
       columnStatus: '状态',
       statusReady: '可删除',
-      statusLive: '运行中',
+      statusOpen: '已打开',
+      statusRunning: '运行中',
       selection: '已选 {n} 个，合计 {size}',
       confirmTitle: '彻底删除 {n} 个归档会话？',
       confirmBody: '将删除 {size} 的会话日志，并从归档、置顶与工作区成员中移除。此操作不可恢复。',
+      openWarning: '其中 {n} 个会话仍在界面中打开。建议先关闭它们的标签页；直接删除后这些标签页可能报错。',
+      forceLabel: '仍要删除已打开的会话',
       cancel: '取消',
       confirm: '确认删除',
       working: '正在删除…',
@@ -46,7 +49,8 @@ window.__ModuleLoader__.load({
       errorTitle: '操作失败',
       orphanNotice: '另有 {n} 个归档标识指向已不存在的会话，执行删除时一并清理。',
       reasons: {
-        live: '运行中',
+        running: '运行中',
+        open: '仍打开',
         'current-session': '当前会话',
         'not-archived': '未归档',
         'not-found': '不存在',
@@ -72,10 +76,13 @@ window.__ModuleLoader__.load({
       columnSize: 'Size',
       columnStatus: 'State',
       statusReady: 'Deletable',
-      statusLive: 'Running',
+      statusOpen: 'Open',
+      statusRunning: 'Running',
       selection: '{n} selected, {size} total',
       confirmTitle: 'Permanently delete {n} archived session(s)?',
       confirmBody: 'This removes {size} of session logs and clears archive, pin and workspace membership entries. It cannot be undone.',
+      openWarning: '{n} of them are still open in the UI. Close those tabs first if possible; deleting them may make the tabs error.',
+      forceLabel: 'Delete open sessions anyway',
       cancel: 'Cancel',
       confirm: 'Delete',
       working: 'Deleting…',
@@ -87,7 +94,8 @@ window.__ModuleLoader__.load({
       errorTitle: 'Operation failed',
       orphanNotice: '{n} archived id(s) point at sessions that no longer exist; a purge clears them too.',
       reasons: {
-        live: 'running',
+        running: 'running',
+        open: 'still open',
         'current-session': 'current session',
         'not-archived': 'not archived',
         'not-found': 'missing',
@@ -174,6 +182,9 @@ window.__ModuleLoader__.load({
 .dshpa-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.6;white-space:nowrap}
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
+.dshpa-badge.info{background:#eaf1ff;color:#2f5bd0}
+.dshpa-force{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:#a12d2d;margin:0 0 12px;cursor:pointer}
+.dshpa-force input{margin-top:2px;flex:0 0 auto}
 .dshpa-empty{padding:52px 20px;text-align:center;color:var(--dsw-alias-text-secondary,#6b7280)}
 .dshpa-empty strong{display:block;font-size:14px;color:var(--dsw-alias-text-primary,#1f2430);margin-bottom:6px}
 .dshpa-note{padding:10px 14px;font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);border-top:1px solid var(--dsw-alias-border-default,#eceff4)}
@@ -209,6 +220,7 @@ window.__ModuleLoader__.load({
       const [selected, setSelected] = useState(() => new Set())
       const [confirming, setConfirming] = useState(null)
       const [typed, setTyped] = useState('')
+      const [forceOpen, setForceOpen] = useState(false)
       const [busy, setBusy] = useState(false)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
@@ -244,7 +256,7 @@ window.__ModuleLoader__.load({
       }, [load])
 
       const rows = state.data ? state.data.archived : []
-      const selectable = useMemo(() => rows.filter((row) => !row.live).map((row) => row.id), [rows])
+      const selectable = useMemo(() => rows.filter((row) => !row.running).map((row) => row.id), [rows])
       const selectedBytes = useMemo(
         () => rows.reduce((total, row) => (selected.has(row.id) ? total + row.sizeBytes : total), 0),
         [rows, selected],
@@ -264,16 +276,20 @@ window.__ModuleLoader__.load({
       const openConfirm = (ids) => {
         if (ids.length === 0) return
         setTyped('')
+        setForceOpen(false)
         setActionError(null)
         setConfirming(ids)
       }
+
+      const confirmingRows = confirming ? rows.filter((row) => confirming.includes(row.id)) : []
+      const openCount = confirmingRows.filter((row) => row.open).length
 
       const runPurge = async () => {
         const ids = confirming
         setBusy(true)
         setActionError(null)
         try {
-          const payload = await call({ action: 'purge', ids })
+          const payload = await call({ action: 'purge', ids, force: forceOpen })
           if (!mounted.current) return
           setResult(payload.report)
           setConfirming(null)
@@ -417,7 +433,11 @@ window.__ModuleLoader__.load({
                     h(
                       'td',
                       null,
-                      h('span', { className: `dshpa-badge ${row.live ? 'warn' : 'ok'}` }, row.live ? t('statusLive') : t('statusReady')),
+                      h(
+                        'span',
+                        { className: `dshpa-badge ${row.running ? 'warn' : row.open ? 'info' : 'ok'}` },
+                        row.running ? t('statusRunning') : row.open ? t('statusOpen') : t('statusReady'),
+                      ),
                     ),
                   )),
                 ),
@@ -433,7 +453,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'dshpa-btn danger',
                 disabled: busy || rows.length === 0,
-                onClick: () => openConfirm(rows.map((row) => row.id)),
+                onClick: () => openConfirm(rows.filter((row) => !row.running).map((row) => row.id)),
               }, t('deleteAll')),
             ),
           )
@@ -454,6 +474,19 @@ window.__ModuleLoader__.load({
               { className: 'dshpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dshpa-confirm-title' },
               h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
               h('p', null, t('confirmBody', { size: formatBytes(selectedBytes || rows.filter((row) => confirming.includes(row.id)).reduce((total, row) => total + row.sizeBytes, 0)) })),
+              openCount > 0
+                ? h(
+                  'label',
+                  { className: 'dshpa-force' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: forceOpen,
+                    disabled: busy,
+                    onChange: (event) => setForceOpen(event.target.checked),
+                  }),
+                  h('span', null, `${t('openWarning', { n: openCount })} ${t('forceLabel')}`),
+                )
+                : null,
               h('input', {
                 type: 'text',
                 value: typed,

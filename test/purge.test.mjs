@@ -11,9 +11,10 @@ function harness(overrides = {}) {
   const deps = {
     ids: ['session-a'],
     archived: ['session-a'],
-    isLive: () => false,
+    lifecycle: () => ({ open: false, running: false }),
     sessionDirs: new Map([['session-a', '/logs/--home--/session-a']]),
     sizeOf: async () => 2048,
+    settle: async (id) => calls.push(['settle', id]),
     detach: async (id) => calls.push(['detach', id]),
     unarchive: async (id) => calls.push(['unarchive', id]),
     unpin: async (id) => calls.push(['unpin', id]),
@@ -41,12 +42,52 @@ test('removes the log before clearing pointers', async () => {
   ])
 })
 
-test('a live session is skipped and nothing is deleted', async () => {
-  const { deps, calls } = harness({ isLive: () => true })
+test('a running session is skipped and nothing is deleted', async () => {
+  const { deps, calls } = harness({ lifecycle: () => ({ open: true, running: true }) })
   const report = await purgeTargets(deps)
   assert.deepEqual(report.removed, [])
-  assert.equal(report.skipped[0].reason, SKIP.LIVE)
+  assert.equal(report.skipped[0].reason, SKIP.RUNNING)
   assert.deepEqual(calls, [])
+})
+
+test('an open but idle session is refused without force', async () => {
+  const { deps, calls } = harness({ lifecycle: () => ({ open: true, running: false }) })
+  const report = await purgeTargets(deps)
+  assert.deepEqual(report.removed, [])
+  assert.equal(report.skipped[0].reason, SKIP.OPEN)
+  assert.deepEqual(calls, [])
+})
+
+test('force deletes an open idle session after settling its agent', async () => {
+  const { deps, calls } = harness({
+    lifecycle: () => ({ open: true, running: false }),
+    force: true,
+  })
+  const report = await purgeTargets(deps)
+  assert.deepEqual(report.removed, ['session-a'])
+  assert.deepEqual(calls.slice(0, 3), [
+    ['backup'],
+    ['settle', 'session-a'],
+    ['remove', '/logs/--home--/session-a'],
+  ])
+})
+
+test('force never bypasses a running session', async () => {
+  const { deps, calls } = harness({
+    lifecycle: () => ({ open: true, running: true }),
+    force: true,
+  })
+  const report = await purgeTargets(deps)
+  assert.deepEqual(report.removed, [])
+  assert.equal(report.skipped[0].reason, SKIP.RUNNING)
+  assert.deepEqual(calls, [])
+})
+
+test('an unreadable lifecycle refuses the session instead of guessing', async () => {
+  const { deps } = harness({ lifecycle: () => { throw new Error('boom') } })
+  const report = await purgeTargets(deps)
+  assert.deepEqual(report.removed, [])
+  assert.equal(report.skipped[0].reason, SKIP.RUNNING)
 })
 
 test('an unarchived session is rejected', async () => {
