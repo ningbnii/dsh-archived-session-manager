@@ -23,8 +23,10 @@ recorded position. Restoring is idempotent and never touches session data; it
 cannot bring back a deleted session, and it does not restore the pin that
 archiving dropped.
 
-Select sessions or choose **Delete all archived**, type `DELETE` in the
-confirmation dialog, and confirm. A report shows deleted count, freed bytes,
+Select sessions with the row checkboxes (the header checkbox selects every
+deletable session), then use the single delete button. Its label states the
+scope: the selection when there is one, all deletable archived sessions
+otherwise. Type `DELETE` in the confirmation dialog and confirm. A report shows deleted count, freed bytes,
 skipped entries with reasons, and how many dangling ids were cleared.
 
 ## Deletion semantics

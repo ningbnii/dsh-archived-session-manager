@@ -86,7 +86,9 @@ dsh plugin --profile web remove dsh-purge-archived
    localized **Untitled** label. The state column answers one question — can it
    be deleted: `Running` means a turn is in progress and cannot be selected,
    everything else is deletable.
-4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
+4. Select sessions with the row boxes, or use the header box for all, then click
+   the single delete button: its label states the scope — the selection when
+   there is one, every deletable session otherwise. Type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.
 

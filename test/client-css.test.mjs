@@ -54,3 +54,11 @@ test('copy follows the DSH locale service and keeps a fallback', () => {
   assert.match(source, /React\.useSyncExternalStore/)
   assert.match(source, /translate\(dictFor\(readLocale\(\)\), 'title'\)/)
 })
+
+test('one delete action whose scope follows the selection', () => {
+  assert.match(source, /openConfirm\(selected\.size > 0 \? \[\.\.\.selected\] : selectable\)/)
+  assert.equal(source.includes("t('deleteScopeSelected'"), true)
+  assert.equal(source.includes("t('deleteScopeAll'"), true)
+  assert.equal(source.includes('allSelected ? selectNone() : selectAll()'), true)
+  assert.equal(source.includes('dshpa-box'), true)
+})

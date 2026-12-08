@@ -17,12 +17,14 @@ window.__ModuleLoader__.load({
 
     const ZH = {
       title: '归档会话清理',
-      subtitle: '删除归档会话的日志与全部指针以释放磁盘空间。删除不可逆，附件不会被回收。',
+      subtitle: '归档会话的日志与全部指针一并移除，释放磁盘占用。删除不可恢复，附件不受影响。',
       refresh: '刷新',
-      selectAll: '全选',
-      selectNone: '取消选择',
-      deleteSelected: '彻底删除所选',
-      deleteAll: '彻底删除全部归档',
+      selectAllLabel: '全选',
+      metaTotal: '{n} 个归档会话，共 {size}',
+      metaSelected: '已选 {n} 个，{size}',
+      deleteScopeAll: '彻底删除全部 {n} 个归档',
+      deleteScopeSelected: '彻底删除所选 ({n})',
+      footHint: '删除不可恢复，附件不受影响。',
       restore: '还原',
       restoreSelected: '还原所选',
       restoredNotice: '已还原 {n} 个会话',
@@ -37,7 +39,6 @@ window.__ModuleLoader__.load({
       columnStatus: '状态',
       statusReady: '可删除',
       statusRunning: '运行中',
-      selection: '已选 {n} 个，合计 {size}',
       confirmTitle: '彻底删除 {n} 个归档会话？',
       confirmBody: '将删除 {size} 的会话日志，并从归档、置顶与工作区成员中移除。此操作不可恢复。',
       cancel: '取消',
@@ -65,12 +66,14 @@ window.__ModuleLoader__.load({
 
     const EN = {
       title: 'Archived session purge',
-      subtitle: 'Delete archived session logs and every pointer to them to reclaim disk. Deletion is permanent; attachments are not reclaimed.',
+      subtitle: 'Removes archived logs and every pointer to them to reclaim disk. Permanent; attachments are unaffected.',
       refresh: 'Refresh',
-      selectAll: 'Select all',
-      selectNone: 'Clear selection',
-      deleteSelected: 'Delete selected',
-      deleteAll: 'Delete all archived',
+      selectAllLabel: 'Select all',
+      metaTotal: '{n} archived session(s), {size} total',
+      metaSelected: '{n} selected, {size}',
+      deleteScopeAll: 'Delete all {n} archived',
+      deleteScopeSelected: 'Delete selected ({n})',
+      footHint: 'Deletion is permanent. Attachments are unaffected.',
       restore: 'Restore',
       restoreSelected: 'Restore selected',
       restoredNotice: 'Restored {n} session(s)',
@@ -85,7 +88,6 @@ window.__ModuleLoader__.load({
       columnStatus: 'State',
       statusReady: 'Deletable',
       statusRunning: 'Running',
-      selection: '{n} selected, {size} total',
       confirmTitle: 'Permanently delete {n} archived session(s)?',
       confirmBody: 'This removes {size} of session logs and clears archive, pin and workspace membership entries. It cannot be undone.',
       cancel: 'Cancel',
@@ -188,57 +190,105 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.dshpa-root{display:flex;flex-direction:column;gap:14px;padding:22px;box-sizing:border-box;height:100%;overflow:auto;
-  color:var(--dsw-alias-text-primary,#1f2430);font:14px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.dshpa-root{
+  --p-ink:#14161B;--p-ink2:#5F646C;--p-ink3:#8A8F97;
+  --p-line:#E4E6EA;--p-line2:#EFF0F3;--p-surface:#fff;--p-tint:#F7F8FA;
+  --p-danger:#C0271E;--p-danger-hover:#A81E16;--p-danger-tint:#FDECEA;
+  --p-ok:#0E7B45;--p-warn:#9A5B00;
+  --p-font:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);
+  --p-mono:var(--ds-font-family-code,"SF Mono","JetBrains Mono","Fira Code",Consolas,Menlo,monospace);
+  --p-display:'Montserrat',var(--p-font);
+  height:100%;overflow:auto;background:var(--dsw-alias-bg-base,#fff);color:var(--p-ink);
+  font:13px/1.55 var(--p-font);-webkit-font-smoothing:antialiased;
+}
+body[data-ds-dark-theme] .dshpa-root{
+  --p-ink:#F3F4F6;--p-ink2:#A9AEB6;--p-ink3:#7E848D;
+  --p-line:#2B2E34;--p-line2:#23262B;--p-surface:#16181D;--p-tint:#1B1E23;
+  --p-danger:#FF6A5C;--p-danger-hover:#E8584B;--p-danger-tint:rgba(255,106,92,.12);
+  --p-ok:#57D68D;--p-warn:#F0B45C;
+  background:var(--dsw-alias-bg-base,#101216);
+}
 .dshpa-root *{box-sizing:border-box}
-.dshpa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.dshpa-title{margin:0;font-size:19px;font-weight:650;letter-spacing:-.2px}
-.dshpa-sub{margin:6px 0 0;font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);max-width:720px}
-.dshpa-actions{display:flex;gap:8px;flex-wrap:wrap}
-.dshpa-btn{appearance:none;border:1px solid var(--dsw-alias-border-default,#dce0e8);background:var(--dsw-alias-bg-primary,#fff);
-  color:inherit;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s}
-.dshpa-btn:hover:not(:disabled){border-color:var(--dsw-alias-border-strong,#b9c0cc)}
-.dshpa-btn:disabled{opacity:.45;cursor:default}
-.dshpa-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
-.dshpa-btn.primary:hover:not(:disabled){background:#1d4fd7}
-.dshpa-btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
-.dshpa-btn.danger:hover:not(:disabled){background:#b91c1c}
-.dshpa-linkbtn{appearance:none;border:0;background:none;color:#2563eb;font:inherit;font-size:12.5px;cursor:pointer;padding:3px 6px;border-radius:6px}
-.dshpa-linkbtn:hover:not(:disabled){background:#eef3ff}
-.dshpa-linkbtn:disabled{opacity:.45;cursor:default}
-.dshpa-card{border:1px solid var(--dsw-alias-border-default,#e3e7ee);border-radius:12px;background:var(--dsw-alias-bg-primary,#fff);overflow:hidden}
-.dshpa-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--dsw-alias-border-default,#eceff4);
-  font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);flex-wrap:wrap}
-.dshpa-table{width:100%;border-collapse:collapse;font-size:13px}
-.dshpa-table th{text-align:left;font-weight:600;font-size:11px;letter-spacing:.03em;text-transform:uppercase;
-  color:var(--dsw-alias-text-tertiary,#8b93a1);padding:9px 14px;border-bottom:1px solid var(--dsw-alias-border-default,#eceff4)}
-.dshpa-table td{padding:10px 14px;border-bottom:1px solid var(--dsw-alias-border-subtle,#f2f4f7);vertical-align:middle}
+.dshpa-root :focus-visible{outline:2px solid color-mix(in srgb,var(--p-ink) 55%,transparent);outline-offset:2px}
+.dshpa-sheet{width:100%;max-width:1120px;margin:0 auto;padding:26px 28px 40px}
+.dshpa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+.dshpa-headtext{min-width:0}
+.dshpa-title{margin:0;font-family:var(--p-display);font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
+.dshpa-sub{margin:7px 0 0;font-size:12.5px;line-height:1.6;color:var(--p-ink2);max-width:640px}
+.dshpa-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.dshpa-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--p-line);
+  border-radius:8px;background:var(--p-surface);color:var(--p-ink);font:12.5px/1 var(--p-font);cursor:pointer;
+  white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.dshpa-btn:hover:not(:disabled){background:var(--p-tint);border-color:color-mix(in srgb,var(--p-ink) 18%,var(--p-line))}
+.dshpa-btn:disabled{opacity:.4;cursor:default}
+.dshpa-btn.danger{background:var(--p-danger);border-color:var(--p-danger);color:#fff;font-weight:550;height:34px;padding:0 16px}
+.dshpa-btn.danger:hover:not(:disabled){background:var(--p-danger-hover);border-color:var(--p-danger-hover)}
+body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
+.dshpa-link{appearance:none;border:0;background:none;margin:-2px -4px;padding:3px 4px;border-radius:6px;
+  font:12.5px var(--p-font);color:var(--p-ink2);cursor:pointer;transition:color .12s,background .12s}
+.dshpa-link:hover:not(:disabled){color:var(--p-ink);background:var(--p-tint)}
+.dshpa-link:disabled{opacity:.4;cursor:default}
+.dshpa-meta{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:0 2px 10px;
+  font-size:12.5px;color:var(--p-ink2);font-variant-numeric:tabular-nums}
+.dshpa-meta-sel{color:var(--p-ink);font-weight:550}
+.dshpa-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.dshpa-table th{position:sticky;top:0;z-index:1;background:var(--p-surface);text-align:left;font-size:11.5px;
+  font-weight:500;letter-spacing:.01em;color:var(--p-ink3);padding:10px 12px;white-space:nowrap;
+  border-bottom:1px solid var(--p-line)}
+.dshpa-table td{padding:12px;border-bottom:1px solid var(--p-line2);vertical-align:middle}
 .dshpa-table tr:last-child td{border-bottom:none}
-.dshpa-table tr.selected{background:color-mix(in srgb, #2563eb 7%, transparent)}
-.dshpa-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.dshpa-table tbody tr:hover td{background:#FAFAFB;background:color-mix(in srgb,var(--p-ink) 2.5%,transparent)}
+.dshpa-table tbody tr.is-selected td{background:#F4F5F7;background:color-mix(in srgb,var(--p-ink) 4%,transparent)}
+.dshpa-table tbody tr.is-selected td:first-child{box-shadow:inset 2px 0 0 var(--p-ink)}
+.dshpa-th-check,.dshpa-td-check{width:40px;padding-right:4px}
+.dshpa-th-num,.dshpa-td-num{text-align:right;width:96px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dshpa-th-action,.dshpa-td-action{text-align:right;width:64px}
+.dshpa-box{width:15px;height:15px;margin:0;accent-color:var(--p-ink);cursor:pointer;vertical-align:middle}
+.dshpa-box:disabled{cursor:default;opacity:.45}
 .dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dshpa-cell-title{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dshpa-cell-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-text-tertiary,#8b93a1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dshpa-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.6;white-space:nowrap}
-.dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
-.dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
-.dshpa-badge.info{background:#eaf1ff;color:#2f5bd0}
-.dshpa-empty{padding:52px 20px;text-align:center;color:var(--dsw-alias-text-secondary,#6b7280)}
-.dshpa-empty strong{display:block;font-size:14px;color:var(--dsw-alias-text-primary,#1f2430);margin-bottom:6px}
-.dshpa-note{padding:10px 14px;font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);border-top:1px solid var(--dsw-alias-border-default,#eceff4)}
-.dshpa-alert{padding:11px 14px;border-radius:10px;font-size:12.5px;border:1px solid #f0d3ae;background:#fdf6ec;color:#8a5a1c}
-.dshpa-alert.error{border-color:#f2c2c2;background:#fdf1f1;color:#a12d2d}
-.dshpa-alert.ok{border-color:#bfe3cb;background:#effaf3;color:#177a43}
+.dshpa-cell-title{font-size:13.5px;font-weight:550;letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-cell-id{font-family:var(--p-mono);font-size:11.5px;color:var(--p-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-mono{display:block;font-family:var(--p-mono);font-size:12px;color:var(--p-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-td-group{overflow:hidden}
+.dshpa-state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--p-ink2);white-space:nowrap}
+.dshpa-dot{width:6px;height:6px;border-radius:50%;background:var(--p-ok);flex:none}
+.dshpa-state.warn .dshpa-dot{background:var(--p-warn)}
+.dshpa-note{margin-top:12px;padding:10px 12px;border-left:2px solid var(--p-line);font-size:12px;line-height:1.55;color:var(--p-ink3)}
+.dshpa-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px}
+.dshpa-foot-hint{font-size:12px;color:var(--p-ink3)}
+.dshpa-empty{padding:64px 20px;text-align:center;color:var(--p-ink2)}
+.dshpa-empty strong{display:block;font-size:14px;font-weight:600;color:var(--p-ink);margin-bottom:6px}
+.dshpa-alert{margin-bottom:14px;padding:10px 12px;border:1px solid #E4E6EA;border-color:color-mix(in srgb,var(--p-ink) 12%,transparent);
+  border-radius:8px;background:var(--p-tint);color:var(--p-ink2);font-size:12.5px;line-height:1.55}
+.dshpa-alert strong{font-weight:600;color:var(--p-ink)}
+.dshpa-alert.error{border-color:color-mix(in srgb,var(--p-danger) 32%,transparent);background:var(--p-danger-tint);color:var(--p-danger)}
+.dshpa-alert.error strong{color:var(--p-danger)}
+.dshpa-alert.ok{border-color:color-mix(in srgb,var(--p-ok) 30%,transparent);background:color-mix(in srgb,var(--p-ok) 8%,transparent);color:var(--p-ok)}
+.dshpa-alert.ok strong{color:var(--p-ok)}
 .dshpa-list{margin:6px 0 0;padding-left:16px}
-.dshpa-overlay{position:fixed;inset:0;background:rgba(15,20,30,.45);display:grid;place-items:center;z-index:2000;padding:20px}
-.dshpa-dialog{width:min(480px,100%);background:var(--dsw-alias-bg-primary,#fff);border-radius:14px;padding:20px 22px;
-  box-shadow:0 20px 50px rgba(10,15,25,.3);color:var(--dsw-alias-text-primary,#1f2430)}
-.dshpa-dialog h3{margin:0 0 8px;font-size:16px}
-.dshpa-dialog p{margin:0 0 14px;font-size:13px;color:var(--dsw-alias-text-secondary,#6b7280)}
-.dshpa-dialog .dshpa-alert{margin:0 0 12px}
-.dshpa-input{width:100%;padding:8px 11px;border:1px solid var(--dsw-alias-border-default,#dce0e8);border-radius:8px;
-  font:inherit;font-size:13px;background:var(--dsw-alias-bg-secondary,#fbfcfe);color:inherit}
-.dshpa-dialog-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.dshpa-overlay{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;
+  background:rgba(11,13,18,.44);background:color-mix(in srgb,#0B0D12 44%,transparent);animation:dshpa-fade .14s ease-out}
+.dshpa-dialog{width:min(452px,100%);padding:22px 24px;border:1px solid var(--p-line);border-radius:16px;
+  background:var(--p-surface);color:var(--p-ink);box-shadow:0 24px 60px -12px rgba(10,14,22,.35);
+  animation:dshpa-pop .16s cubic-bezier(.2,.8,.2,1)}
+.dshpa-dialog h3{margin:0 0 6px;font-family:var(--p-display);font-size:17px;font-weight:600;letter-spacing:-.01em}
+.dshpa-dialog p{margin:0 0 16px;font-size:13px;line-height:1.6;color:var(--p-ink2)}
+.dshpa-input{width:100%;height:38px;padding:0 12px;border:1px solid var(--p-line);border-radius:8px;
+  background:var(--p-surface);color:var(--p-ink);font:13px var(--p-mono);letter-spacing:.04em}
+.dshpa-input::placeholder{color:var(--p-ink3);font-family:var(--p-font);letter-spacing:0}
+.dshpa-input:focus{outline:none;border-color:color-mix(in srgb,var(--p-ink) 40%,var(--p-line));
+  box-shadow:0 0 0 3px rgba(20,22,27,.1);box-shadow:0 0 0 3px color-mix(in srgb,var(--p-ink) 10%,transparent)}
+.dshpa-dialog-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@keyframes dshpa-fade{from{opacity:0}}
+@keyframes dshpa-pop{from{opacity:0;transform:translateY(6px) scale(.99)}}
+@media (max-width:760px){
+  .dshpa-sheet{padding:20px 16px 32px}
+  .dshpa-th-group,.dshpa-td-group{display:none}
+  .dshpa-head{gap:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .dshpa-root *{transition:none!important;animation:none!important}
+}
 `
 
     /** Sidebar glyph: an archive box with a struck-through lid. */
@@ -369,224 +419,257 @@ window.__ModuleLoader__.load({
       }, [confirming, busy])
 
       const canConfirm = typed.trim().toUpperCase() === L.confirmWord
+      const totalBytes = state.data ? state.data.totalBytes : 0
+      const orphanCount = state.data ? state.data.orphans.length : 0
+      const allSelected = selectable.length > 0 && selectable.every((id) => selected.has(id))
+      const confirmBytes = selectedBytes || rows
+        .filter((row) => confirming && confirming.includes(row.id))
+        .reduce((total, row) => total + row.sizeBytes, 0)
 
       return h(
         'div',
         { className: 'dshpa-root' },
         h('style', null, CSS),
         h(
-          'header',
-          { className: 'dshpa-head' },
+          'div',
+          { className: 'dshpa-sheet' },
           h(
-            'div',
-            null,
-            h('h2', { className: 'dshpa-title' }, t('title')),
-            h('p', { className: 'dshpa-sub' }, t('subtitle')),
-          ),
-          h(
-            'div',
-            { className: 'dshpa-actions' },
-            h('button', { type: 'button', className: 'dshpa-btn', onClick: load, disabled: busy }, t('refresh')),
-            h('button', { type: 'button', className: 'dshpa-btn', onClick: selectAll, disabled: busy || selectable.length === 0 },
-              t('selectAll')),
-            h('button', { type: 'button', className: 'dshpa-btn', onClick: selectNone, disabled: busy || selected.size === 0 },
-              t('selectNone')),
-            h('button', {
-              type: 'button',
-              className: 'dshpa-btn',
-              disabled: busy || restoring || selected.size === 0,
-              onClick: () => restoreIds([...selected]),
-            }, `${t('restoreSelected')} (${selected.size})`),
-            h('button', {
-              type: 'button',
-              className: 'dshpa-btn danger',
-              disabled: busy || selected.size === 0,
-              onClick: () => openConfirm([...selected]),
-            }, `${t('deleteSelected')} (${selected.size})`),
-          ),
-        ),
-
-        result
-          ? h(
-            'div',
-            { className: 'dshpa-alert ok' },
-            h('strong', null, t('resultTitle')),
-            h(
-              'ul',
-              { className: 'dshpa-list' },
-              h('li', null, t('resultRemoved', { n: result.removed.length, size: formatBytes(result.freedBytes) })),
-              result.removedOrphans > 0 ? h('li', null, t('resultOrphans', { n: result.removedOrphans })) : null,
-              result.skipped.length > 0
-                ? h('li', null, `${t('resultSkipped', { n: result.skipped.length })}：${
-                  result.skipped.map((item) => `${item.id.slice(0, 22)}… (${L.reasons[item.reason] || item.reason})`).join(', ')}`)
-                : null,
-            ),
-            result.warnings.length > 0
-              ? h(
-                'details',
-                null,
-                h('summary', null, t('warnings')),
-                h('ul', { className: 'dshpa-list' }, result.warnings.map((warning, index) => h('li', { key: index }, warning))),
-              )
-              : null,
-          )
-          : null,
-
-        actionError ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`) : null,
-        notice !== null
-          ? h('div', { className: 'dshpa-alert ok' }, t('restoredNotice', { n: notice }))
-          : null,
-
-        state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,
-
-        state.status === 'error'
-          ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${state.error}`)
-          : null,
-
-        state.status !== 'loading' && state.status !== 'error'
-          ? h(
-            'section',
-            { className: 'dshpa-card' },
+            'header',
+            { className: 'dshpa-head' },
             h(
               'div',
-              { className: 'dshpa-bar' },
-              h('span', null, t('selection', { n: selected.size, size: formatBytes(selectedBytes) })),
-              h('span', null, `${rows.length} / ${formatBytes(state.data.totalBytes)}`),
+              { className: 'dshpa-headtext' },
+              h('h2', { className: 'dshpa-title' }, t('title')),
+              h('p', { className: 'dshpa-sub' }, t('subtitle')),
             ),
-            rows.length === 0
-              ? h(
-                'div',
-                { className: 'dshpa-empty' },
-                h('strong', null, t('empty')),
-                h('span', null, t('emptyHint')),
-              )
-              : h(
-                'table',
-                { className: 'dshpa-table' },
-                h(
-                  'thead',
-                  null,
-                  h(
-                    'tr',
-                    null,
-                    h('th', { style: { width: 34 } }, ''),
-                    h('th', null, t('columnSession')),
-                    h('th', null, t('columnGroup')),
-                    h('th', { style: { width: 96 } }, t('columnSize')),
-                    h('th', { style: { width: 110 } }, t('columnStatus')),
-                    h('th', { style: { width: 72 } }, t('columnActions')),
-                  ),
-                ),
-                h(
-                  'tbody',
-                  null,
-                  rows.map((row) => h(
-                    'tr',
-                    { key: row.id, className: selected.has(row.id) ? 'selected' : undefined },
-                    h(
-                      'td',
-                      null,
-                      h('input', {
-                        type: 'checkbox',
-                        checked: selected.has(row.id),
-                        disabled: busy || row.live,
-                        onChange: () => toggle(row.id),
-                        'aria-label': row.id,
-                      }),
-                    ),
-                    h(
-                      'td',
-                      null,
-                      h(
-                        'div',
-                        { className: 'dshpa-cell' },
-                        h(
-                          'span',
-                          { className: 'dshpa-cell-title', title: row.title || t('untitled') },
-                          row.title || t('untitled'),
-                        ),
-                        h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
-                      ),
-                    ),
-                    h('td', null, h('span', { className: 'dshpa-id' }, row.group)),
-                    h('td', null, formatBytes(row.sizeBytes)),
-                    h(
-                      'td',
-                      null,
-                      h(
-                        'span',
-                        { className: `dshpa-badge ${row.running ? 'warn' : 'ok'}` },
-                        row.running ? t('statusRunning') : t('statusReady'),
-                      ),
-                    ),
-                    h(
-                      'td',
-                      null,
-                      h('button', {
-                        type: 'button',
-                        className: 'dshpa-linkbtn',
-                        disabled: busy || restoring,
-                        onClick: () => restoreIds([row.id]),
-                      }, t('restore')),
-                    ),
-                  )),
-                ),
-              ),
-            state.data && state.data.orphans.length > 0
-              ? h('div', { className: 'dshpa-note' }, t('orphanNotice', { n: state.data.orphans.length }))
-              : null,
             h(
               'div',
-              { className: 'dshpa-bar' },
-              h('span', null, ''),
+              { className: 'dshpa-actions' },
+              h('button', { type: 'button', className: 'dshpa-btn', onClick: load, disabled: busy }, t('refresh')),
               h('button', {
                 type: 'button',
-                className: 'dshpa-btn danger',
-                disabled: busy || rows.length === 0,
-                onClick: () => openConfirm(rows.filter((row) => !row.running).map((row) => row.id)),
-              }, t('deleteAll')),
+                className: 'dshpa-btn',
+                disabled: busy || restoring || selected.size === 0,
+                onClick: () => restoreIds([...selected]),
+              }, `${t('restoreSelected')} (${selected.size})`),
             ),
-          )
-          : null,
+          ),
 
-        confirming
-          ? h(
-            'div',
-            {
-              className: 'dshpa-overlay',
-              role: 'presentation',
-              onMouseDown: (event) => {
-                if (event.target === event.currentTarget && !busy) setConfirming(null)
-              },
-            },
-            h(
+          result
+            ? h(
               'div',
-              { className: 'dshpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dshpa-confirm-title' },
-              h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
-              h('p', null, t('confirmBody', { size: formatBytes(selectedBytes || rows.filter((row) => confirming.includes(row.id)).reduce((total, row) => total + row.sizeBytes, 0)) })),
-              h('input', {
-                type: 'text',
-                className: 'dshpa-input',
-                value: typed,
-                placeholder: t('confirmHint'),
-                autoFocus: true,
-                disabled: busy,
-                onChange: (event) => setTyped(event.target.value),
-              }),
+              { className: 'dshpa-alert ok' },
+              h('strong', null, t('resultTitle')),
+              h(
+                'ul',
+                { className: 'dshpa-list' },
+                h('li', null, t('resultRemoved', { n: result.removed.length, size: formatBytes(result.freedBytes) })),
+                result.removedOrphans > 0 ? h('li', null, t('resultOrphans', { n: result.removedOrphans })) : null,
+                result.skipped.length > 0
+                  ? h('li', null, `${t('resultSkipped', { n: result.skipped.length })}: ${
+                    result.skipped.map((item) => `${item.id.slice(0, 22)}… (${L.reasons[item.reason] || item.reason})`).join(', ')}`)
+                  : null,
+              ),
+              result.warnings.length > 0
+                ? h(
+                  'details',
+                  null,
+                  h('summary', null, t('warnings')),
+                  h('ul', { className: 'dshpa-list' }, result.warnings.map((warning, index) => h('li', { key: index }, warning))),
+                )
+                : null,
+            )
+            : null,
+
+          actionError
+            ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`)
+            : null,
+          notice !== null
+            ? h('div', { className: 'dshpa-alert ok' }, t('restoredNotice', { n: notice }))
+            : null,
+
+          state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,
+
+          state.status === 'error'
+            ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${state.error}`)
+            : null,
+
+          state.status !== 'loading' && state.status !== 'error'
+            ? h(
+              'section',
+              null,
+              rows.length === 0
+                ? h(
+                  'div',
+                  { className: 'dshpa-empty' },
+                  h('strong', null, t('empty')),
+                  h('span', null, t('emptyHint')),
+                )
+                : [
+                  h(
+                    'div',
+                    { key: 'meta', className: 'dshpa-meta' },
+                    h('span', null, t('metaTotal', { n: rows.length, size: formatBytes(totalBytes) })),
+                    selected.size > 0
+                      ? h('span', { className: 'dshpa-meta-sel' }, t('metaSelected', { n: selected.size, size: formatBytes(selectedBytes) }))
+                      : null,
+                  ),
+                  h(
+                    'table',
+                    { key: 'table', className: 'dshpa-table' },
+                    h(
+                      'colgroup',
+                      null,
+                      h('col', { style: { width: 40 } }),
+                      h('col', null),
+                      h('col', { style: { width: '26%' } }),
+                      h('col', { style: { width: 96 } }),
+                      h('col', { style: { width: 104 } }),
+                      h('col', { style: { width: 64 } }),
+                    ),
+                    h(
+                      'thead',
+                      null,
+                      h(
+                        'tr',
+                        null,
+                        h(
+                          'th',
+                          { className: 'dshpa-th-check' },
+                          h('input', {
+                            type: 'checkbox',
+                            className: 'dshpa-box',
+                            checked: allSelected,
+                            disabled: busy || selectable.length === 0,
+                            onChange: () => (allSelected ? selectNone() : selectAll()),
+                            'aria-label': t('selectAllLabel'),
+                          }),
+                        ),
+                        h('th', null, t('columnSession')),
+                        h('th', { className: 'dshpa-th-group' }, t('columnGroup')),
+                        h('th', { className: 'dshpa-th-num' }, t('columnSize')),
+                        h('th', null, t('columnStatus')),
+                        h('th', { className: 'dshpa-th-action' }, t('columnActions')),
+                      ),
+                    ),
+                    h(
+                      'tbody',
+                      null,
+                      rows.map((row) => h(
+                        'tr',
+                        { key: row.id, className: selected.has(row.id) ? 'is-selected' : undefined },
+                        h(
+                          'td',
+                          { className: 'dshpa-td-check' },
+                          h('input', {
+                            type: 'checkbox',
+                            className: 'dshpa-box',
+                            checked: selected.has(row.id),
+                            disabled: busy || row.running,
+                            onChange: () => toggle(row.id),
+                            'aria-label': row.id,
+                          }),
+                        ),
+                        h(
+                          'td',
+                          null,
+                          h(
+                            'div',
+                            { className: 'dshpa-cell' },
+                            h(
+                              'span',
+                              { className: 'dshpa-cell-title', title: row.title || t('untitled') },
+                              row.title || t('untitled'),
+                            ),
+                            h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
+                          ),
+                        ),
+                        h('td', { className: 'dshpa-td-group' }, h('span', { className: 'dshpa-mono', title: row.group }, row.group)),
+                        h('td', { className: 'dshpa-td-num' }, formatBytes(row.sizeBytes)),
+                        h(
+                          'td',
+                          null,
+                          h(
+                            'span',
+                            { className: `dshpa-state ${row.running ? 'warn' : 'ok'}` },
+                            h('i', { className: 'dshpa-dot', 'aria-hidden': true }),
+                            row.running ? t('statusRunning') : t('statusReady'),
+                          ),
+                        ),
+                        h(
+                          'td',
+                          { className: 'dshpa-td-action' },
+                          h('button', {
+                            type: 'button',
+                            className: 'dshpa-link',
+                            disabled: busy || restoring,
+                            onClick: () => restoreIds([row.id]),
+                          }, t('restore')),
+                        ),
+                      )),
+                    ),
+                  ),
+                ],
+              orphanCount > 0
+                ? h('div', { className: 'dshpa-note' }, t('orphanNotice', { n: orphanCount }))
+                : null,
+              rows.length > 0
+                ? h(
+                  'div',
+                  { className: 'dshpa-foot' },
+                  h('span', { className: 'dshpa-foot-hint' }, t('footHint')),
+                  h('button', {
+                    type: 'button',
+                    className: 'dshpa-btn danger',
+                    disabled: busy || selectable.length === 0,
+                    onClick: () => openConfirm(selected.size > 0 ? [...selected] : selectable),
+                  }, selected.size > 0
+                    ? t('deleteScopeSelected', { n: selected.size })
+                    : t('deleteScopeAll', { n: selectable.length })),
+                )
+                : null,
+            )
+            : null,
+
+          confirming
+            ? h(
+              'div',
+              {
+                className: 'dshpa-overlay',
+                role: 'presentation',
+                onMouseDown: (event) => {
+                  if (event.target === event.currentTarget && !busy) setConfirming(null)
+                },
+              },
               h(
                 'div',
-                { className: 'dshpa-dialog-foot' },
-                h('button', { type: 'button', className: 'dshpa-btn', disabled: busy, onClick: () => setConfirming(null) }, t('cancel')),
-                h('button', {
-                  type: 'button',
-                  className: 'dshpa-btn danger',
-                  disabled: busy || !canConfirm,
-                  onClick: runPurge,
-                }, busy ? t('working') : t('confirm')),
+                { className: 'dshpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dshpa-confirm-title' },
+                h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
+                h('p', null, t('confirmBody', { size: formatBytes(confirmBytes) })),
+                h('input', {
+                  type: 'text',
+                  className: 'dshpa-input',
+                  value: typed,
+                  placeholder: t('confirmHint'),
+                  autoFocus: true,
+                  disabled: busy,
+                  onChange: (event) => setTyped(event.target.value),
+                }),
+                h(
+                  'div',
+                  { className: 'dshpa-dialog-foot' },
+                  h('button', { type: 'button', className: 'dshpa-btn', disabled: busy, onClick: () => setConfirming(null) }, t('cancel')),
+                  h('button', {
+                    type: 'button',
+                    className: 'dshpa-btn danger',
+                    disabled: busy || !canConfirm,
+                    onClick: runPurge,
+                  }, busy ? t('working') : t('confirm')),
+                ),
               ),
-            ),
-          )
-          : null,
+            )
+            : null,
+        ),
       )
     }
 
