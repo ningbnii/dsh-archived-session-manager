@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -153,7 +154,7 @@ test('a running session is refused by the Host', async () => {
   }
 })
 
-test('an open idle session is listed as open and refused without force', async () => {
+test('an open idle session is listed as open and deletes without extra flags', async () => {
   const cancelled = []
   const { route, home, sessionDir } = await fixture({
     agent: { status: 'idle', cancel: (cause) => cancelled.push(cause) },
@@ -164,22 +165,6 @@ test('an open idle session is listed as open and refused without force', async (
     assert.equal(preview.payload.preview.archived[0].running, false)
 
     const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'] })
-    assert.deepEqual(payload.report.removed, [])
-    assert.equal(payload.report.skipped[0].reason, 'open')
-    assert.equal((await stat(sessionDir)).isDirectory(), true)
-    assert.deepEqual(cancelled, [])
-  } finally {
-    await rm(home, { recursive: true, force: true })
-  }
-})
-
-test('force parks the agent and then deletes an open idle session', async () => {
-  const cancelled = []
-  const { route, home, sessionDir } = await fixture({
-    agent: { status: 'idle', cancel: (cause) => cancelled.push(cause) },
-  })
-  try {
-    const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'], force: true })
     assert.deepEqual(payload.report.removed, ['session-a'])
     assert.deepEqual(cancelled, [{ kind: 'disposed' }])
     await assert.rejects(() => stat(sessionDir), /ENOENT/)
@@ -188,7 +173,27 @@ test('force parks the agent and then deletes an open idle session', async () => 
   }
 })
 
-test('force never deletes a running session', async () => {
+test('the agent is parked while the log still exists', async () => {
+  const cancelled = []
+  const agent = { status: 'idle' }
+  const { route, home, sessionDir } = await fixture({ agent })
+  const observedAtCancel = []
+  agent.cancel = (cause) => {
+    cancelled.push(cause)
+    observedAtCancel.push(existsSync(sessionDir))
+  }
+  try {
+    const { payload } = await invoke(route, { action: 'purge', ids: ['session-a'] })
+    assert.deepEqual(payload.report.removed, ['session-a'])
+    assert.deepEqual(cancelled, [{ kind: 'disposed' }])
+    assert.deepEqual(observedAtCancel, [true])
+    await assert.rejects(() => stat(sessionDir), /ENOENT/)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a running session is refused even when a force field is sent', async () => {
   const cancelled = []
   const { route, home, sessionDir } = await fixture({
     agent: { status: 'running', cancel: (cause) => cancelled.push(cause) },

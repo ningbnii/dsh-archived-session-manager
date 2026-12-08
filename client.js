@@ -36,8 +36,7 @@ window.__ModuleLoader__.load({
       selection: '已选 {n} 个，合计 {size}',
       confirmTitle: '彻底删除 {n} 个归档会话？',
       confirmBody: '将删除 {size} 的会话日志，并从归档、置顶与工作区成员中移除。此操作不可恢复。',
-      openWarning: '其中 {n} 个会话仍在界面中打开。建议先关闭它们的标签页；直接删除后这些标签页可能报错。',
-      forceLabel: '仍要删除已打开的会话',
+      openWarning: '其中 {n} 个会话仍在一个标签页中打开；删除后该标签页可能报错。',
       cancel: '取消',
       confirm: '确认删除',
       working: '正在删除…',
@@ -81,8 +80,7 @@ window.__ModuleLoader__.load({
       selection: '{n} selected, {size} total',
       confirmTitle: 'Permanently delete {n} archived session(s)?',
       confirmBody: 'This removes {size} of session logs and clears archive, pin and workspace membership entries. It cannot be undone.',
-      openWarning: '{n} of them are still open in the UI. Close those tabs first if possible; deleting them may make the tabs error.',
-      forceLabel: 'Delete open sessions anyway',
+      openWarning: '{n} of them are still open in a tab; that tab may error after deletion.',
       cancel: 'Cancel',
       confirm: 'Delete',
       working: 'Deleting…',
@@ -211,8 +209,6 @@ window.__ModuleLoader__.load({
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
 .dshpa-badge.info{background:#eaf1ff;color:#2f5bd0}
-.dshpa-force{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.5;color:#a12d2d;margin:0 0 12px;cursor:pointer}
-.dshpa-check{width:14px;height:14px;flex:0 0 auto;margin:2px 0 0;padding:0;border-radius:3px;accent-color:#dc2626;cursor:pointer}
 .dshpa-empty{padding:52px 20px;text-align:center;color:var(--dsw-alias-text-secondary,#6b7280)}
 .dshpa-empty strong{display:block;font-size:14px;color:var(--dsw-alias-text-primary,#1f2430);margin-bottom:6px}
 .dshpa-note{padding:10px 14px;font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);border-top:1px solid var(--dsw-alias-border-default,#eceff4)}
@@ -252,7 +248,6 @@ window.__ModuleLoader__.load({
       const [selected, setSelected] = useState(() => new Set())
       const [confirming, setConfirming] = useState(null)
       const [typed, setTyped] = useState('')
-      const [forceOpen, setForceOpen] = useState(false)
       const [busy, setBusy] = useState(false)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
@@ -308,7 +303,6 @@ window.__ModuleLoader__.load({
       const openConfirm = (ids) => {
         if (ids.length === 0) return
         setTyped('')
-        setForceOpen(false)
         setActionError(null)
         setConfirming(ids)
       }
@@ -321,7 +315,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setActionError(null)
         try {
-          const payload = await call({ action: 'purge', ids, force: forceOpen })
+          const payload = await call({ action: 'purge', ids })
           if (!mounted.current) return
           setResult(payload.report)
           setConfirming(null)
@@ -507,20 +501,6 @@ window.__ModuleLoader__.load({
               h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
               h('p', null, t('confirmBody', { size: formatBytes(selectedBytes || rows.filter((row) => confirming.includes(row.id)).reduce((total, row) => total + row.sizeBytes, 0)) })),
               openCount > 0 ? h('div', { className: 'dshpa-alert' }, t('openWarning', { n: openCount })) : null,
-              openCount > 0
-                ? h(
-                  'label',
-                  { className: 'dshpa-force' },
-                  h('input', {
-                    type: 'checkbox',
-                    className: 'dshpa-check',
-                    checked: forceOpen,
-                    disabled: busy,
-                    onChange: (event) => setForceOpen(event.target.checked),
-                  }),
-                  h('span', null, t('forceLabel')),
-                )
-                : null,
               h('input', {
                 type: 'text',
                 className: 'dshpa-input',

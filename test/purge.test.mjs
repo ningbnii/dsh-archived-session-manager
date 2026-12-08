@@ -50,18 +50,9 @@ test('a running session is skipped and nothing is deleted', async () => {
   assert.deepEqual(calls, [])
 })
 
-test('an open but idle session is refused without force', async () => {
-  const { deps, calls } = harness({ lifecycle: () => ({ open: true, running: false }) })
-  const report = await purgeTargets(deps)
-  assert.deepEqual(report.removed, [])
-  assert.equal(report.skipped[0].reason, SKIP.OPEN)
-  assert.deepEqual(calls, [])
-})
-
-test('force deletes an open idle session after settling its agent', async () => {
+test('an open idle session is deleted after settling its agent', async () => {
   const { deps, calls } = harness({
     lifecycle: () => ({ open: true, running: false }),
-    force: true,
   })
   const report = await purgeTargets(deps)
   assert.deepEqual(report.removed, ['session-a'])
@@ -72,10 +63,9 @@ test('force deletes an open idle session after settling its agent', async () => 
   ])
 })
 
-test('force never bypasses a running session', async () => {
+test('a running session is never deleted, open or not', async () => {
   const { deps, calls } = harness({
     lifecycle: () => ({ open: true, running: true }),
-    force: true,
   })
   const report = await purgeTargets(deps)
   assert.deepEqual(report.removed, [])

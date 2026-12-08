@@ -13,23 +13,20 @@ test('dialog styles are scoped by class rather than by element type', () => {
   assert.equal(
     /\.dshpa-dialog\s+input\s*\{/.test(source),
     false,
-    'a bare `.dshpa-dialog input` rule restyles the checkbox and breaks the dialog',
+    'a bare `.dshpa-dialog input` rule restyles every input in the dialog',
   )
   assert.match(source, /\.dshpa-input\{/)
-  assert.match(source, /\.dshpa-check\{/)
 })
 
-test('the force checkbox keeps an explicit size', () => {
-  const rule = source.match(/\.dshpa-check\{([^}]*)\}/)?.[1] ?? ''
-  assert.match(rule, /width:14px/)
-  assert.match(rule, /height:14px/)
-  assert.match(rule, /flex:0 0 auto/)
-})
-
-test('the dialog separates the warning paragraph from the checkbox label', () => {
+test('the dialog keeps a warning element and a classed text input', () => {
   assert.match(source, /className: 'dshpa-alert' \}, t\('openWarning'/)
-  assert.match(source, /className: 'dshpa-check'/)
   assert.match(source, /className: 'dshpa-input'/)
+})
+
+test('the force checkbox is gone with the open gate', () => {
+  assert.equal(/dshpa-check/.test(source), false)
+  assert.equal(/forceLabel/.test(source), false)
+  assert.equal(/action: 'purge', ids, force/.test(source), false)
 })
 
 test('copy follows the DSH locale service and keeps a fallback', () => {
