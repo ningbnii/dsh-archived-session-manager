@@ -148,3 +148,14 @@ test('ImportError keeps its code', () => {
   assert.equal(error.code, 'x')
   assert.equal(error.name, 'ImportError')
 })
+
+test('drops machine-specific header fields', async () => {
+  const { calls, deps: d } = deps()
+  const zip = buildZip([{
+    name: 'session.v4.jsonl',
+    data: sessionLog({ agentPreset: 'old-preset', delegationDepth: 2, parentSession: 'session-parent' }),
+  }])
+  await importArchive({ buffer: zip, deps: d })
+  const header = calls.find((call) => call[0] === 'create')[1]
+  assert.deepEqual(Object.keys(header).sort(), ['createdAt', 'cwd', 'id', 'isSeeded', 'version'])
+})

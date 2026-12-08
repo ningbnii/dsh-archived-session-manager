@@ -673,7 +673,10 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           if (!mounted.current) return
           if (!response.ok || !payload || payload.ok !== true) {
             const code = (payload && payload.code) || 'import-failed'
-            setActionError(`${t('importFailed')} — ${L.importCodes[code] || (payload && payload.error) || code}`)
+            const label = L.importCodes[code] || code
+            const detail = payload && typeof payload.error === 'string' ? payload.error : ''
+            const suffix = detail.length > 0 && !label.includes(detail) ? `（${detail}）` : ''
+            setActionError(`${t('importFailed')} — ${label}${suffix}`)
             return
           }
           setImportResult(payload.imported)
