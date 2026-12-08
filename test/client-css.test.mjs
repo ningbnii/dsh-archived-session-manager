@@ -111,3 +111,11 @@ test('the panel can import an exported archive', () => {
   assert.equal(source.includes('L.importCodes[code]'), true)
   assert.equal(source.includes("t('importedStats'"), true)
 })
+
+test('the panel refreshes itself and re-lists after an import', () => {
+  assert.equal(source.includes('setInterval('), true)
+  assert.equal(source.includes('}, 10000)'), true)
+  assert.equal(source.includes("document.visibilityState === 'hidden'"), true)
+  assert.equal(source.includes('sessionsFace.refresh'), true)
+  assert.equal(source.includes("ctx.get('sessions')"), true)
+})

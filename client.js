@@ -219,6 +219,7 @@ window.__ModuleLoader__.load({
 
     /** Set by `apply` from `ctx.locale`; null when the service is unavailable. */
     let localeFace = null
+    let sessionsFace = null
 
     function browserLanguage() {
       try {
@@ -525,6 +526,8 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [importing, setImporting] = useState(false)
       const [importResult, setImportResult] = useState(null)
       const fileInput = useRef(null)
+      const busyRef = useRef(false)
+      const importingRef = useRef(false)
       const [sortKey, setSortKey] = useState('size')
       const [sortDir, setSortDir] = useState('desc')
       const [notice, setNotice] = useState(null)
@@ -538,6 +541,9 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           mounted.current = false
         }
       }, [])
+
+      busyRef.current = busy
+      importingRef.current = importing
 
       const load = useCallback(async () => {
         setState((current) => ({ ...current, status: current.data ? 'refreshing' : 'loading', error: null }))
@@ -683,6 +689,13 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           }
           setImportResult(payload.imported)
           await load()
+          // The Host announces the new session, but its disposal also removes it
+          // from the client list; re-list so the sidebar shows it immediately.
+          try {
+            if (sessionsFace !== null && typeof sessionsFace.refresh === 'function') await sessionsFace.refresh()
+          } catch {
+            /* a failed re-list only costs the user a manual refresh */
+          }
         } catch (error) {
           if (mounted.current) setActionError(error.message)
         } finally {
@@ -746,6 +759,16 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           if (mounted.current) setRevealing(null)
         }
       }
+
+      /** Keep the list live: archiving happens in another view of the same app. */
+      useEffect(() => {
+        const interval = setInterval(() => {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+          if (busyRef.current || importingRef.current) return
+          load()
+        }, 10000)
+        return () => clearInterval(interval)
+      }, [load])
 
       useEffect(() => {
         if (!confirming) return undefined
@@ -1156,6 +1179,12 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         } catch {
           /* locale is optional; the panel falls back to the browser language */
           localeFace = null
+        }
+        try {
+          sessionsFace = (ctx && (typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions)) || null
+        } catch {
+          /* the session list is optional; polling still refreshes the panel */
+          sessionsFace = null
         }
         const slots = ctx && ctx.slots
         if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') return
