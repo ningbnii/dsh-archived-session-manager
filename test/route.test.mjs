@@ -4,17 +4,25 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createRoute, ROUTE_PATH } from '../lib/route.js'
+import { createRoute, ROUTE_PATH, sanitizeTitle } from '../lib/route.js'
 import { resolvePaths } from '../lib/paths.js'
 
 /** Builds a throwaway DSH home and a route wired to fake Host services. */
-async function fixture({ agent } = {}) {
+async function fixture({ agent, title, controller, cacheRaw } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'dshpa-route-'))
   const sessionDir = join(home, 'sessions', '--home-a--', 'session-a')
   await mkdir(sessionDir, { recursive: true })
   await writeFile(join(sessionDir, 'session.v4.jsonl.zstd'), Buffer.alloc(100))
   await mkdir(join(home, 'storages', 'session_projcache', 'sessions'), { recursive: true })
-  await writeFile(join(home, 'storages', 'session_projcache', 'sessions', 'session-a.json'), '{}')
+  const cacheFile = join(home, 'storages', 'session_projcache', 'sessions', 'session-a.json')
+  if (cacheRaw !== undefined) {
+    await writeFile(cacheFile, cacheRaw)
+  } else {
+    await writeFile(cacheFile, JSON.stringify({
+      version: 1,
+      record: { identity: {}, rows: title === undefined ? {} : { title: { ver: 1, seq: 1, val: title } } },
+    }))
+  }
   await writeFile(join(home, 'storages', 'session_projcache.json'), JSON.stringify({
     unit: { name: 'session_projcache', version: 3 },
     global: null,
@@ -46,6 +54,7 @@ async function fixture({ agent } = {}) {
     },
     agents: { get: () => agent },
   }
+  if (controller !== undefined) ctx.sessionController = controller
   const route = createRoute({ ctx, paths, config: {} })
   return { home, paths, route, calls, workspace, workspaceFile, sessionDir }
 }
@@ -233,6 +242,72 @@ test('attachments survive a purge untouched', async () => {
   } finally {
     await rm(home, { recursive: true, force: true })
   }
+})
+
+test('preview reads the cached title projection', async () => {
+  const { route, home } = await fixture({ title: '检查上线流程' })
+  try {
+    const { payload } = await invoke(route, { action: 'preview' })
+    assert.equal(payload.preview.archived[0].title, '检查上线流程')
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a session without a cached title reports null', async () => {
+  const { route, home } = await fixture()
+  try {
+    const { payload } = await invoke(route, { action: 'preview' })
+    assert.equal(payload.preview.archived[0].title, null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a corrupt cache file is a miss, not a preview error', async () => {
+  const { route, home } = await fixture({ cacheRaw: '{broken' })
+  try {
+    const { status, payload } = await invoke(route, { action: 'preview' })
+    assert.equal(status, 200)
+    assert.equal(payload.preview.archived[0].title, null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a missing cached title is filled from the session controller', async () => {
+  const controller = {
+    list: async () => [{ sessionId: 'session-a', projections: { values: { title: '来自控制器' } } }],
+  }
+  const { route, home } = await fixture({ controller })
+  try {
+    const { payload } = await invoke(route, { action: 'preview' })
+    assert.equal(payload.preview.archived[0].title, '来自控制器')
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a failing controller leaves the title null', async () => {
+  const controller = { list: async () => { throw new Error('no principal') } }
+  const { route, home } = await fixture({ controller })
+  try {
+    const { status, payload } = await invoke(route, { action: 'preview' })
+    assert.equal(status, 200)
+    assert.equal(payload.preview.archived[0].title, null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('titles are flattened to one line and bounded', () => {
+  assert.equal(sanitizeTitle('  检查\n\n上线流程  '), '检查 上线流程')
+  assert.equal(sanitizeTitle(''), null)
+  assert.equal(sanitizeTitle('   '), null)
+  assert.equal(sanitizeTitle(42), null)
+  const long = sanitizeTitle('x'.repeat(200))
+  assert.equal(long.length, 120)
+  assert.equal(long.endsWith('…'), true)
 })
 
 /** Finds the backup file created by the purge. */

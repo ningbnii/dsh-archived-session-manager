@@ -10,7 +10,8 @@ it. This plugin adds that deletion path to the Web UI.
 The sidebar entry **Archived session purge** opens a panel that lists every
 archived session known to the workspace store:
 
-- session id, its working-directory group, and its byte size,
+- session title (localized **Untitled** when the projection cache has none),
+  its id, its working-directory group, and its byte size,
 - whether a turn is running (not selectable) or the session is merely open
   in a tab (informational; still selectable),
 - the total size of all archived sessions,

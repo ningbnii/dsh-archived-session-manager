@@ -27,6 +27,7 @@ window.__ModuleLoader__.load({
       emptyHint: '在会话列表里归档的会话会出现在这里。',
       loading: '正在读取归档会话…',
       columnSession: '会话',
+      untitled: '未命名',
       columnGroup: '工作目录',
       columnSize: '占用',
       columnStatus: '状态',
@@ -71,6 +72,7 @@ window.__ModuleLoader__.load({
       emptyHint: 'Sessions you archive from the session list appear here.',
       loading: 'Reading archived sessions…',
       columnSession: 'Session',
+      untitled: 'Untitled',
       columnGroup: 'Directory',
       columnSize: 'Size',
       columnStatus: 'State',
@@ -205,6 +207,9 @@ window.__ModuleLoader__.load({
 .dshpa-table tr:last-child td{border-bottom:none}
 .dshpa-table tr.selected{background:color-mix(in srgb, #2563eb 7%, transparent)}
 .dshpa-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dshpa-cell-title{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-cell-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-text-tertiary,#8b93a1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.6;white-space:nowrap}
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
@@ -453,7 +458,20 @@ window.__ModuleLoader__.load({
                         'aria-label': row.id,
                       }),
                     ),
-                    h('td', null, h('span', { className: 'dshpa-id', title: row.path }, row.id)),
+                    h(
+                      'td',
+                      null,
+                      h(
+                        'div',
+                        { className: 'dshpa-cell' },
+                        h(
+                          'span',
+                          { className: 'dshpa-cell-title', title: row.title || t('untitled') },
+                          row.title || t('untitled'),
+                        ),
+                        h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
+                      ),
+                    ),
                     h('td', null, h('span', { className: 'dshpa-id' }, row.group)),
                     h('td', null, formatBytes(row.sizeBytes)),
                     h(

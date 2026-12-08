@@ -29,6 +29,13 @@ test('the force checkbox is gone with the open gate', () => {
   assert.equal(/action: 'purge', ids, force/.test(source), false)
 })
 
+test('a session row shows its title above the id', () => {
+  assert.match(source, /className: 'dshpa-cell-title'/)
+  assert.match(source, /className: 'dshpa-cell-id'/)
+  assert.match(source, /untitled: '未命名'/)
+  assert.match(source, /row\.title \|\| t\('untitled'\)/)
+})
+
 test('copy follows the DSH locale service and keeps a fallback', () => {
   assert.match(source, /ctx\.get\('locale'\)/)
   assert.match(source, /React\.useSyncExternalStore/)
