@@ -4,8 +4,9 @@
 #   - push a v* tag (the normal path: bump package.json, tag, push the tag)
 #   - run it by hand from the Actions tab, with an optional dry run
 #
-# The repository needs one secret: NPM_TOKEN, an npm automation (or granular
-# read-and-write) token for the `dsh-archived-session-manager` package.
+# Authentication is npm trusted publishing (OIDC): the package's npm settings
+# name this repository and workflow, and the job proves its identity to npm
+# with the workflow token. No repository secret holds a publish credential.
 name: publish
 
 on:
@@ -35,8 +36,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org
+          # npm 11.5+ is required for the OIDC exchange.
+          node-version: 24
 
       - name: Refuse a tag that disagrees with package.json
         if: startsWith(github.ref, 'refs/tags/v')
@@ -53,8 +54,6 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             npm publish --provenance --access public --dry-run
