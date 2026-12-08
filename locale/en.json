@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Archived session purge",
+    "description": "Preview archived sessions and permanently delete their logs plus every archive, pin and workspace membership entry, from a sidebar panel with confirmation.",
+    "detail": "docs/DETAIL.md"
+  }
+}

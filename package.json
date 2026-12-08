@@ -1,0 +1,55 @@
+{
+  "name": "dsh-purge-archived",
+  "version": "0.1.0",
+  "description": "One-click permanent deletion of archived DeepSeek Harness sessions, with preview, safety guards and a Web panel.",
+  "license": "MIT",
+  "type": "module",
+  "author": "ningbnii",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ningbnii/dsh-purge-archived.git"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "sessions",
+    "cleanup"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.2.3-alpha.4"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}

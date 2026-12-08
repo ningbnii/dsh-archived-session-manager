@@ -1,0 +1,65 @@
+# Archived session purge
+
+DeepSeek Harness archives sessions but never deletes them. Archiving writes an
+id into the durable workspace store; the session log keeps occupying disk, and
+the only way to reclaim it is to remove the log plus every pointer that names
+it. This plugin adds that deletion path to the Web UI.
+
+## What it does
+
+The sidebar entry **Archived session purge** opens a panel that lists every
+archived session known to the workspace store:
+
+- session id, its working-directory group, and its byte size,
+- whether an Agent still owns it (running sessions cannot be selected),
+- the total size of all archived sessions,
+- dangling archive ids whose logs are already gone.
+
+Select sessions or choose **Delete all archived**, type `DELETE` in the
+confirmation dialog, and confirm. A report shows deleted count, freed bytes,
+skipped entries with reasons, and how many dangling ids were cleared.
+
+## Deletion semantics
+
+Deleting one session performs, in this order:
+
+1. the session log directory `sessions/<cwd>/session-<id>/` is removed,
+2. the id is detached from every workspace membership,
+3. the id is removed from the durable archive set,
+4. the id is removed from the durable pin set,
+5. the projection-cache entry for the id is removed (best effort).
+
+The log is removed first on purpose. If a pointer write then fails, the id
+survives as a dangling reference that the next preview reports as an orphan and
+can be cleaned again. The opposite order would leave an unreferenced log that
+nothing surfaces.
+
+Store mutations use the registry's own durable methods
+(`unarchiveSession`, `unpinSession`, `detachSession`), so the running Host's
+in-memory registry stays consistent. The plugin never rewrites
+`workspace.json` itself.
+
+## Guards
+
+- Unarchived sessions are rejected with `not-archived`.
+- Sessions with a live Agent are rejected with `live`.
+- The requesting session is rejected with `current-session`.
+- Missing logs are recorded as `not-found` and never deleted.
+- A filesystem failure skips that session with `fs-error`; the rest continue.
+- Repeat runs are idempotent: already-deleted ids come back as skipped, not as
+  errors.
+
+## What is never touched
+
+Attachments under `~/.dsh/attachments/` are content-addressed and shared
+between sessions, so a single-session deletion cannot safely reclaim them. The
+disk total of the panel therefore excludes attachment bytes.
+
+## Requirements and limits
+
+- DeepSeek Harness `^0.2.3-alpha.4`, `web` profile.
+- Deletion is permanent: no trash, no undo, no soft-delete window.
+- Use one Harness instance while purging; concurrent instances can overwrite
+  each other's workspace-store write.
+- A session whose archive marker was already removed elsewhere is not listed;
+  archive it again first.

@@ -1,0 +1,98 @@
+# Archived session purge
+
+DeepSeek Harness can archive a session, but it has no delete-session
+primitive: `SessionPersistence` exposes create/open/flush/stat/list, and
+`workspaceRegistry` exposes archive/unarchive/pin only. Archiving records an
+id in the workspace store; the session log keeps occupying disk. This plugin
+adds the missing deletion path and puts it behind a panel with a preview and a
+typed confirmation.
+
+## What a deletion touches
+
+| Location | What it is | What the plugin does |
+|---|---|---|
+| `~/.dsh/sessions/<cwd>/session-<id>/` | The session log (`session.v4.jsonl.zstd`) — the only source of truth | Removed recursively |
+| `workspace.json` `global.archivedSessionIds` | Durable archive set | Cleared through `workspaceRegistry.unarchiveSession` |
+| `workspace.json` `global.pinnedSessionIds` | Durable pin set | Cleared through `workspaceRegistry.unpinSession` |
+| `workspace.json` `tables.workspaces[*].sessionIds` | Per-workspace membership | Cleared through each entity's `detachSession` |
+| `storages/session_projcache/` | Projection cache | Best-effort removal of the per-session file and its shared table entry |
+| `~/.dsh/attachments/` | Content-addressed attachments | **Never touched** — shared across sessions |
+
+All store mutations go through the registry's durable write queue, so the
+Host's in-memory state stays consistent; the plugin never rewrites
+`workspace.json` itself.
+
+## Safety rules
+
+- Only archived sessions are eligible. An unarchived id is rejected.
+- A session with a live Agent is skipped, never deleted.
+- The requesting session is skipped.
+- Deletion is ordered: the log directory first, then the pointers. A failed
+  pointer write leaves a dangling id that the next preview reports as an
+  orphan, which is recoverable.
+- Each session is independent: one failure never blocks the rest, and every
+  outcome is reported.
+- The first purge of a page session backs up `workspace.json` to
+  `workspace.json.bak-purge-<timestamp>`.
+
+## Limitations
+
+- Deletion is permanent. There is no trash, undo, or soft-delete window.
+- Attachments are not reclaimed; disk usage stays until they are cleaned by
+  another mechanism.
+- Run the purge from a single Harness instance. Two instances writing the
+  workspace store concurrently can lose the later write.
+- Only sessions the store marks as archived are visible. If another mechanism
+  removed the archive marker first, the session must be archived again before
+  this plugin can delete it.
+
+## Requirements
+
+- DeepSeek Harness `^0.2.3-alpha.4` on the `web` profile.
+- Node.js 20 or newer (the Host half runs in the Harness process).
+
+## Install
+
+From a checkout:
+
+```bash
+git clone https://github.com/ningbnii/dsh-purge-archived.git
+dsh plugin --profile web add link:/absolute/path/to/dsh-purge-archived
+dsh web
+```
+
+Or install the directory through **Plugins → Add plugin** in the Web UI.
+
+Remove it with:
+
+```bash
+dsh plugin --profile web remove dsh-purge-archived
+```
+
+## Usage
+
+1. Archive the sessions you no longer need (session row → **Archive**).
+2. Open **Archived session purge** in the sidebar.
+3. Review the list: id, directory, size and state. Running sessions cannot be
+   selected.
+4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
+5. The report shows how many sessions were deleted, how much space was freed,
+   skipped entries with reasons, and dangling ids that were cleared.
+
+The panel refreshes itself after a deletion; the sidebar list drops the
+sessions once the Host re-lists them.
+
+## Development
+
+```bash
+node --test test/
+```
+
+The tests cover directory scanning, store reading, guard rules, deletion
+ordering, idempotency, orphan sweeping and partial failures. No Harness
+process is needed: the algorithm takes its side effects as injected
+functions.
+
+## License
+
+MIT

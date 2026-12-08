@@ -1,0 +1,7 @@
+# One Host row. The Host half registers an authenticated Web route and the
+# purge service logic; the Client half (package.json `dsh.client`) draws the
+# sidebar panel. Both halves are part of this bundle only.
+- insert:
+    - id: purge-archived
+      name: dsh-purge-archived
+      config: {}
