@@ -143,6 +143,21 @@ from another view appears immediately; it also reloads when the page becomes
 visible again. After an import the panel asks the session service to re-list,
 so the sidebar shows the new session without a page refresh.
 
+## Releasing
+
+Bump `version` in `package.json`, commit, then tag and push:
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+`.github/workflows/publish.yml` then runs the tests, refuses a tag that
+disagrees with `package.json`, and publishes with npm provenance. It needs one
+repository secret, `NPM_TOKEN` (an npm automation token, or a granular token
+with read and write on the package). Without it the job stops at the publish
+step. The workflow can also be started by hand from the Actions tab, with an
+optional dry run.
+
 ## Development
 
 ```bash

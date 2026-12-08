@@ -120,6 +120,16 @@ dsh plugin --profile web remove dsh-archived-session-manager
 
 **附件不归它管。** 附件是按内容存的，多条会话共享同一份——删掉一条会话的日志，不代表那份图没别人在用。所以这个插件永远不碰 `~/.dsh/attachments/`。这也意味着：如果附件占了很大空间，删会话省不出那部分，得另外想办法。
 
+## 发版
+
+改 `package.json` 里的 `version`，提交，然后打标签推上去：
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+`.github/workflows/publish.yml` 会跑测试、核对标签与 `package.json` 版本一致，再带 provenance 发布到 npm。它需要一个仓库 secret：`NPM_TOKEN`（npm 的 automation token，或对该包有读写权限的 granular token）；没有这个 secret，任务会停在发布那一步。也可以在 Actions 页面手动触发，支持 dry run。
+
 ## 开发
 
 ```bash
