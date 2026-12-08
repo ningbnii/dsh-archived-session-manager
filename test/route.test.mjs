@@ -8,7 +8,7 @@ import { createRoute, ROUTE_PATH, sanitizeTitle } from '../lib/route.js'
 import { resolvePaths } from '../lib/paths.js'
 
 /** Builds a throwaway DSH home and a route wired to fake Host services. */
-async function fixture({ agent, title, controller, cacheRaw, unarchiveThrows } = {}) {
+async function fixture({ agent, title, controller, cacheRaw, unarchiveThrows, desktopFiles } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'dshpa-route-'))
   const sessionDir = join(home, 'sessions', '--home-a--', 'session-a')
   await mkdir(sessionDir, { recursive: true })
@@ -58,6 +58,7 @@ async function fixture({ agent, title, controller, cacheRaw, unarchiveThrows } =
     agents: { get: () => agent },
   }
   if (controller !== undefined) ctx.sessionController = controller
+  if (desktopFiles !== undefined) ctx.desktopFiles = desktopFiles
   const route = createRoute({ ctx, paths, config: {} })
   return { home, paths, route, calls, workspace, workspaceFile, sessionDir }
 }
@@ -423,3 +424,75 @@ async function backupStamp(paths) {
   assert.ok(match, `no backup matching ${prefix}*`)
   return match.slice('workspace.json.bak-purge-'.length)
 }
+
+test('reveal hands the session directory to the host desktop', async () => {
+  const calls = []
+  const desktopFiles = {
+    canOpen: () => true,
+    open: async (request, signal) => {
+      calls.push([request, signal instanceof AbortSignal])
+    },
+  }
+  const { route, home, sessionDir } = await fixture({ desktopFiles })
+  try {
+    const { status, payload } = await invoke(route, { action: 'reveal', id: 'session-a', path: '/etc' })
+    assert.equal(status, 200)
+    assert.equal(payload.revealed.opened, true)
+    assert.equal(payload.revealed.path, sessionDir)
+    assert.deepEqual(calls[0][0], { path: sessionDir, action: 'reveal' })
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('reveal without a host desktop returns the path for a copy fallback', async () => {
+  const desktopFiles = { canOpen: () => false, open: async () => { throw new Error('must not open') } }
+  const { route, home, sessionDir } = await fixture({ desktopFiles })
+  try {
+    const { payload } = await invoke(route, { action: 'reveal', id: 'session-a' })
+    assert.equal(payload.revealed.opened, false)
+    assert.equal(payload.revealed.reason, 'unavailable')
+    assert.equal(payload.revealed.path, sessionDir)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('reveal reports a failing opener without throwing', async () => {
+  const desktopFiles = { canOpen: () => true, open: async () => { throw new Error('no file manager') } }
+  const { route, home } = await fixture({ desktopFiles })
+  try {
+    const { status, payload } = await invoke(route, { action: 'reveal', id: 'session-a' })
+    assert.equal(status, 200)
+    assert.equal(payload.revealed.opened, false)
+    assert.equal(payload.revealed.reason, 'failed')
+    assert.match(payload.revealed.detail, /no file manager/)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('reveal refuses an id that is not archived', async () => {
+  const calls = []
+  const desktopFiles = { canOpen: () => true, open: async (request) => calls.push(request) }
+  const { route, home } = await fixture({ desktopFiles })
+  try {
+    const { payload } = await invoke(route, { action: 'reveal', id: 'session-other' })
+    assert.equal(payload.revealed.opened, false)
+    assert.equal(payload.revealed.reason, 'not-archived')
+    assert.deepEqual(calls, [])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('reveal without the desktop service stays a copy fallback', async () => {
+  const { route, home, sessionDir } = await fixture()
+  try {
+    const { payload } = await invoke(route, { action: 'reveal', id: 'session-a' })
+    assert.equal(payload.revealed.reason, 'unavailable')
+    assert.equal(payload.revealed.path, sessionDir)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})

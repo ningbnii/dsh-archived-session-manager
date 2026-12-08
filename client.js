@@ -35,6 +35,10 @@ window.__ModuleLoader__.load({
       columnSession: '会话',
       untitled: '未命名',
       columnGroup: '工作目录',
+      dirHint: '在文件管理器中打开',
+      revealedNotice: '已在宿主机文件管理器中打开',
+      copiedNotice: '宿主机没有可用桌面，已复制路径：{path}',
+      copyFailedNotice: '无法打开目录。路径：{path}',
       columnSize: '占用',
       columnStatus: '状态',
       statusReady: '可删除',
@@ -84,6 +88,10 @@ window.__ModuleLoader__.load({
       columnSession: 'Session',
       untitled: 'Untitled',
       columnGroup: 'Directory',
+      dirHint: 'Open in the file manager',
+      revealedNotice: 'Opened on the host desktop',
+      copiedNotice: 'No host desktop available; path copied: {path}',
+      copyFailedNotice: 'Could not open the directory. Path: {path}',
       columnSize: 'Size',
       columnStatus: 'State',
       statusReady: 'Deletable',
@@ -169,6 +177,32 @@ window.__ModuleLoader__.load({
       return `${size >= 100 ? size.toFixed(0) : size.toFixed(1)} ${units[index]}`
     }
 
+    /** Copy text; the panel has no clipboard service, so it degrades quietly. */
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text)
+          return true
+        }
+      } catch {
+        /* insecure context or denied permission: fall through to the legacy path */
+      }
+      try {
+        const area = document.createElement('textarea')
+        area.value = text
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        const copied = document.execCommand('copy')
+        area.remove()
+        return copied === true
+      } catch {
+        return false
+      }
+    }
+
     /** One POST to the Host route. */
     async function call(body) {
       const response = await fetch(ENDPOINT, {
@@ -248,6 +282,11 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
 .dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dshpa-cell-title{font-size:13.5px;font-weight:550;letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-cell-id{font-family:var(--p-mono);font-size:11.5px;color:var(--p-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-dir{display:block;max-width:100%;padding:2px 4px;margin:-2px -4px;border:0;border-radius:5px;background:none;
+  text-align:left;cursor:pointer;font-family:var(--p-mono);font-size:12px;color:var(--p-ink2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .12s,background .12s}
+.dshpa-dir:hover:not(:disabled){color:var(--p-ink);background:var(--p-tint)}
+.dshpa-dir:disabled{cursor:default;opacity:.6}
 .dshpa-mono{display:block;font-family:var(--p-mono);font-size:12px;color:var(--p-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-td-group{overflow:hidden}
 .dshpa-state{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--p-ink2);white-space:nowrap}
@@ -314,6 +353,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [typed, setTyped] = useState('')
       const [busy, setBusy] = useState(false)
       const [restoring, setRestoring] = useState(false)
+      const [revealing, setRevealing] = useState(null)
       const [notice, setNotice] = useState(null)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
@@ -399,13 +439,36 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         try {
           const payload = await call({ action: 'unarchive', ids })
           if (!mounted.current) return
-          setNotice(payload.report?.restored?.length ?? 0)
+          setNotice({ kind: 'restored', n: payload.report?.restored?.length ?? 0 })
           setSelected(new Set())
           await load()
         } catch (error) {
           if (mounted.current) setActionError(error.message)
         } finally {
           if (mounted.current) setRestoring(false)
+        }
+      }
+
+      const revealDir = async (row) => {
+        if (revealing !== null) return
+        setRevealing(row.id)
+        setActionError(null)
+        setNotice(null)
+        try {
+          const payload = await call({ action: 'reveal', id: row.id })
+          const revealed = (payload && payload.revealed) || {}
+          if (!mounted.current) return
+          if (revealed.opened === true) {
+            setNotice({ kind: 'revealed' })
+            return
+          }
+          const path = revealed.path || row.path
+          const copied = await copyText(path)
+          if (mounted.current) setNotice({ kind: copied ? 'copied' : 'copyFailed', path })
+        } catch (error) {
+          if (mounted.current) setActionError(error.message)
+        } finally {
+          if (mounted.current) setRevealing(null)
         }
       }
 
@@ -484,8 +547,12 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           actionError
             ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`)
             : null,
-          notice !== null
-            ? h('div', { className: 'dshpa-alert ok' }, t('restoredNotice', { n: notice }))
+          notice
+            ? h('div', { className: 'dshpa-alert ok' }, notice.kind === 'restored'
+              ? t('restoredNotice', { n: notice.n })
+              : notice.kind === 'revealed'
+                ? t('revealedNotice')
+                : t(notice.kind === 'copied' ? 'copiedNotice' : 'copyFailedNotice', { path: notice.path }))
             : null,
 
           state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,
@@ -584,7 +651,17 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                             h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
                           ),
                         ),
-                        h('td', { className: 'dshpa-td-group' }, h('span', { className: 'dshpa-mono', title: row.group }, row.group)),
+                        h(
+                          'td',
+                          { className: 'dshpa-td-group' },
+                          h('button', {
+                            type: 'button',
+                            className: 'dshpa-dir',
+                            title: t('dirHint'),
+                            disabled: busy || revealing === row.id,
+                            onClick: () => revealDir(row),
+                          }, row.group),
+                        ),
                         h('td', { className: 'dshpa-td-num' }, formatBytes(row.sizeBytes)),
                         h(
                           'td',

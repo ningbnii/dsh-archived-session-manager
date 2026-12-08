@@ -13,6 +13,8 @@ archived session known to the workspace store:
 - session title (localized **Untitled** when the projection cache has none),
   its id, its working-directory group, and its byte size,
 - whether a turn is running (not selectable) or the session is deletable,
+- a clickable working-directory cell: the host file manager reveals that log
+  folder, or the path is copied when the host has no desktop,
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
