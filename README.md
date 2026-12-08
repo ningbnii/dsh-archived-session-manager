@@ -1,4 +1,4 @@
-# Archived session purge
+# Archived session manager
 
 English | [简体中文](README.zh.md)
 
@@ -67,20 +67,27 @@ to the browser language only when the locale service is unavailable.
 
 ## Install
 
-From a checkout:
+From npm:
 
 ```bash
-git clone https://github.com/ningbnii/dsh-purge-archived.git
-dsh plugin --profile web add link:/absolute/path/to/dsh-purge-archived
+dsh plugin --profile web add dsh-archived-session-manager
 dsh web
 ```
 
-Or install the directory through **Plugins → Add plugin** in the Web UI.
+From a checkout (useful while developing):
+
+```bash
+git clone https://github.com/ningbnii/dsh-archived-session-manager.git
+dsh plugin --profile web add link:/absolute/path/to/dsh-archived-session-manager
+dsh web
+```
+
+Or install through **Plugins → Add plugin** in the Web UI.
 
 Remove it with:
 
 ```bash
-dsh plugin --profile web remove dsh-purge-archived
+dsh plugin --profile web remove dsh-archived-session-manager
 ```
 
 ## Design

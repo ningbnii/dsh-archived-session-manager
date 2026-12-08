@@ -1,20 +1,23 @@
 {
-  "name": "dsh-purge-archived",
-  "version": "0.15.0",
-  "description": "One-click permanent deletion of archived DeepSeek Harness sessions, with preview, safety guards and a Web panel.",
+  "name": "dsh-archived-session-manager",
+  "version": "1.0.0",
+  "description": "Manage archived DeepSeek Harness sessions: preview and delete them permanently, restore, reveal the log directory, and export or import a session archive.",
   "license": "MIT",
   "type": "module",
   "author": "ningbnii",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ningbnii/dsh-purge-archived.git"
+    "url": "git+https://github.com/ningbnii/dsh-archived-session-manager.git"
   },
   "keywords": [
     "dsh",
     "deepseek-harness",
     "plugin",
     "sessions",
-    "cleanup"
+    "archive",
+    "cleanup",
+    "export",
+    "import"
   ],
   "engines": {
     "node": ">=20",
@@ -51,5 +54,12 @@
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
+  },
+  "homepage": "https://github.com/ningbnii/dsh-archived-session-manager#readme",
+  "bugs": {
+    "url": "https://github.com/ningbnii/dsh-archived-session-manager/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

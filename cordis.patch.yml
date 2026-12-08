@@ -3,5 +3,5 @@
 # sidebar panel. Both halves are part of this bundle only.
 - insert:
     - id: purge-archived
-      name: dsh-purge-archived
+      name: dsh-archived-session-manager
       config: {}

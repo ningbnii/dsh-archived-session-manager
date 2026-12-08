@@ -1,4 +1,4 @@
-# 归档会话清理
+# 归档会话管理
 
 [English](README.md) | 简体中文
 
@@ -47,18 +47,27 @@ DSH 自己做不到这件事，因为它压根没有"删除会话"这个接口�
 
 ## 安装
 
+从 npm 装：
+
 ```bash
-git clone https://github.com/ningbnii/dsh-purge-archived.git
-dsh plugin --profile web add link:/absolute/path/to/dsh-purge-archived
+dsh plugin --profile web add dsh-archived-session-manager
 dsh web
 ```
 
-也可以在 Web 界面里走 **插件 → 添加插件**，选这个目录。
+从源码装（改代码时用这个）：
+
+```bash
+git clone https://github.com/ningbnii/dsh-archived-session-manager.git
+dsh plugin --profile web add link:/absolute/path/to/dsh-archived-session-manager
+dsh web
+```
+
+也可以在 Web 界面里走 **插件 → 添加插件**。
 
 卸载：
 
 ```bash
-dsh plugin --profile web remove dsh-purge-archived
+dsh plugin --profile web remove dsh-archived-session-manager
 ```
 
 ## 长什么样
