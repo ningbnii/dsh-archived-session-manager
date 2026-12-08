@@ -37,12 +37,9 @@ window.__ModuleLoader__.load({
       columnStatus: '状态',
       statusReady: '可删除',
       statusRunning: '运行中',
-      openHint: '仍在一个界面中打开',
-      openHintTitle: '该会话仍被一个界面保留；删除后那个界面可能报错。',
       selection: '已选 {n} 个，合计 {size}',
       confirmTitle: '彻底删除 {n} 个归档会话？',
       confirmBody: '将删除 {size} 的会话日志，并从归档、置顶与工作区成员中移除。此操作不可恢复。',
-      openWarning: '其中 {n} 个会话仍在一个标签页中打开；删除后该标签页可能报错。',
       cancel: '取消',
       confirm: '确认删除',
       working: '正在删除…',
@@ -55,7 +52,6 @@ window.__ModuleLoader__.load({
       orphanNotice: '另有 {n} 个归档标识指向已不存在的会话，执行删除时一并清理。',
       reasons: {
         running: '运行中',
-        open: '仍打开',
         'current-session': '当前会话',
         'not-archived': '未归档',
         'not-found': '不存在',
@@ -89,12 +85,9 @@ window.__ModuleLoader__.load({
       columnStatus: 'State',
       statusReady: 'Deletable',
       statusRunning: 'Running',
-      openHint: 'Still open in a view',
-      openHintTitle: 'A view still retains this session; it may error after deletion.',
       selection: '{n} selected, {size} total',
       confirmTitle: 'Permanently delete {n} archived session(s)?',
       confirmBody: 'This removes {size} of session logs and clears archive, pin and workspace membership entries. It cannot be undone.',
-      openWarning: '{n} of them are still open in a tab; that tab may error after deletion.',
       cancel: 'Cancel',
       confirm: 'Delete',
       working: 'Deleting…',
@@ -107,7 +100,6 @@ window.__ModuleLoader__.load({
       orphanNotice: '{n} archived id(s) point at sessions that no longer exist; a purge clears them too.',
       reasons: {
         running: 'running',
-        open: 'still open',
         'current-session': 'current session',
         'not-archived': 'not archived',
         'not-found': 'missing',
@@ -227,7 +219,6 @@ window.__ModuleLoader__.load({
 .dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dshpa-cell-title{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-cell-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-text-tertiary,#8b93a1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dshpa-cell-hint{font-size:11px;color:var(--dsw-alias-text-secondary,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.6;white-space:nowrap}
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
@@ -331,9 +322,6 @@ window.__ModuleLoader__.load({
         setActionError(null)
         setConfirming(ids)
       }
-
-      const confirmingRows = confirming ? rows.filter((row) => confirming.includes(row.id)) : []
-      const openCount = confirmingRows.filter((row) => row.open).length
 
       const runPurge = async () => {
         const ids = confirming
@@ -518,9 +506,6 @@ window.__ModuleLoader__.load({
                           row.title || t('untitled'),
                         ),
                         h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
-                        row.open
-                          ? h('span', { className: 'dshpa-cell-hint', title: t('openHintTitle') }, t('openHint'))
-                          : null,
                       ),
                     ),
                     h('td', null, h('span', { className: 'dshpa-id' }, row.group)),
@@ -579,7 +564,6 @@ window.__ModuleLoader__.load({
               { className: 'dshpa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dshpa-confirm-title' },
               h('h3', { id: 'dshpa-confirm-title' }, t('confirmTitle', { n: confirming.length })),
               h('p', null, t('confirmBody', { size: formatBytes(selectedBytes || rows.filter((row) => confirming.includes(row.id)).reduce((total, row) => total + row.sizeBytes, 0)) })),
-              openCount > 0 ? h('div', { className: 'dshpa-alert' }, t('openWarning', { n: openCount })) : null,
               h('input', {
                 type: 'text',
                 className: 'dshpa-input',

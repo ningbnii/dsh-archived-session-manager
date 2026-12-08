@@ -18,9 +18,9 @@ test('dialog styles are scoped by class rather than by element type', () => {
   assert.match(source, /\.dshpa-input\{/)
 })
 
-test('the dialog keeps a warning element and a classed text input', () => {
-  assert.match(source, /className: 'dshpa-alert' \}, t\('openWarning'/)
+test('the dialog keeps a classed text input and no retention warning', () => {
   assert.match(source, /className: 'dshpa-input'/)
+  assert.equal(source.includes('openWarning'), false)
 })
 
 test('the force checkbox is gone with the open gate', () => {
@@ -40,8 +40,13 @@ test('the state column only carries actionable states', () => {
   assert.equal(source.includes('statusOpen'), false, 'open must not be a state label')
   assert.equal(source.includes("row.open ? t('statusOpen')"), false)
   assert.equal(source.includes("row.running ? 'warn' : 'ok'"), true, 'the badge follows running only')
-  assert.equal(source.includes('dshpa-cell-hint'), true, 'retention is a secondary hint')
-  assert.equal(source.includes('openHintTitle'), true)
+})
+
+test('retention is not surfaced in the list or the dialog', () => {
+  assert.equal(source.includes('dshpa-cell-hint'), false)
+  assert.equal(source.includes('openHint'), false)
+  assert.equal(source.includes('openWarning'), false)
+  assert.equal(source.includes('openCount'), false)
 })
 
 test('copy follows the DSH locale service and keeps a fallback', () => {

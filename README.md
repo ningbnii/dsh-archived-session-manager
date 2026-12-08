@@ -26,9 +26,9 @@ Host's in-memory state stays consistent; the plugin never rewrites
 
 - Only archived sessions are eligible. An unarchived id is rejected.
 - A session whose Agent is running is refused; stop the turn first.
-- A session that is still open in the UI (idle Agent) is deletable like any
-  other; its Agent is parked before the log is removed, and the confirmation
-  notes that an open tab may error afterwards.
+- A session that is still retained by a view (idle Agent) is deletable like any
+  other; its Agent is parked before the log is removed. The panel gives no
+  warning about it, and the retaining view may error afterwards.
 - The requesting session is skipped.
 - Deletion is ordered: the log directory first, then the pointers. A failed
   pointer write leaves a dangling id that the next preview reports as an
@@ -85,8 +85,7 @@ dsh plugin --profile web remove dsh-purge-archived
    the session's projection cache; sessions that never got one show the
    localized **Untitled** label. The state column answers one question — can it
    be deleted: `Running` means a turn is in progress and cannot be selected,
-   everything else is deletable. A session still retained by a view shows a
-   small hint under its id, because deleting it may make that view error.
+   everything else is deletable.
 4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.
