@@ -251,6 +251,50 @@ window.__ModuleLoader__.load({
         return readLocale()
       }
 
+    /** Resolve the client workspace service on demand (see {@link sessionsService}). */
+    function workspacesService() {
+      try {
+        if (clientCtx === null) return null
+        return (typeof clientCtx.get === 'function' ? clientCtx.get('workspaces') : clientCtx.workspaces) || null
+      } catch {
+        return null
+      }
+    }
+
+    /** Stable key for the archived set, used to ignore unrelated workspace updates. */
+    function archiveKey(source) {
+      try {
+        const snapshot = typeof source.getSnapshot === 'function' ? source.getSnapshot() : undefined
+        const ids = snapshot && Array.isArray(snapshot.archivedSessionIds) ? snapshot.archivedSessionIds : []
+        return ids.join(',')
+      } catch {
+        return ''
+      }
+    }
+
+    /**
+     * Call back whenever the registry-global archive set changes.
+     * @returns an unsubscribe function, or a no-op when the service is absent.
+     */
+    function subscribeArchiveSet(listener) {
+      const workspaces = workspacesService()
+      const source = workspaces && workspaces.list
+      if (!source || typeof source.subscribe !== 'function') return () => {}
+      const canRead = typeof source.getSnapshot === 'function'
+      let previous = canRead ? archiveKey(source) : ''
+      const unsubscribe = source.subscribe(() => {
+        if (!canRead) {
+          listener()
+          return
+        }
+        const next = archiveKey(source)
+        if (next === previous) return
+        previous = next
+        listener()
+      })
+      return typeof unsubscribe === 'function' ? unsubscribe : () => {}
+    }
+
     /**
      * Resolve the client session service on demand.
      * A plugin's apply may run before that service is registered, so caching the
@@ -813,13 +857,16 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         return () => clearTimeout(timer)
       }, [actionError])
 
-      /** Keep the list live: archiving happens in another view of the same app. */
+      /** Archiving happens in another view: reload the moment the archive set moves. */
+      useEffect(() => subscribeArchiveSet(() => load()), [load])
+
+      /** Slow fallback for anything the subscription cannot see. */
       useEffect(() => {
         const interval = setInterval(() => {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
           if (busyRef.current || importingRef.current) return
           load()
-        }, 10000)
+        }, 30000)
         return () => clearInterval(interval)
       }, [load])
 
