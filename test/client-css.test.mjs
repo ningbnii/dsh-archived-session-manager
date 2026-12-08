@@ -36,6 +36,14 @@ test('a session row shows its title above the id', () => {
   assert.match(source, /row\.title \|\| t\('untitled'\)/)
 })
 
+test('the state column only carries actionable states', () => {
+  assert.equal(source.includes('statusOpen'), false, 'open must not be a state label')
+  assert.equal(source.includes("row.open ? t('statusOpen')"), false)
+  assert.equal(source.includes("row.running ? 'warn' : 'ok'"), true, 'the badge follows running only')
+  assert.equal(source.includes('dshpa-cell-hint'), true, 'retention is a secondary hint')
+  assert.equal(source.includes('openHintTitle'), true)
+})
+
 test('copy follows the DSH locale service and keeps a fallback', () => {
   assert.match(source, /ctx\.get\('locale'\)/)
   assert.match(source, /React\.useSyncExternalStore/)

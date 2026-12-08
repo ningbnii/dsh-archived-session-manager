@@ -36,8 +36,9 @@ window.__ModuleLoader__.load({
       columnSize: '占用',
       columnStatus: '状态',
       statusReady: '可删除',
-      statusOpen: '已打开',
       statusRunning: '运行中',
+      openHint: '仍在一个界面中打开',
+      openHintTitle: '该会话仍被一个界面保留；删除后那个界面可能报错。',
       selection: '已选 {n} 个，合计 {size}',
       confirmTitle: '彻底删除 {n} 个归档会话？',
       confirmBody: '将删除 {size} 的会话日志，并从归档、置顶与工作区成员中移除。此操作不可恢复。',
@@ -87,8 +88,9 @@ window.__ModuleLoader__.load({
       columnSize: 'Size',
       columnStatus: 'State',
       statusReady: 'Deletable',
-      statusOpen: 'Open',
       statusRunning: 'Running',
+      openHint: 'Still open in a view',
+      openHintTitle: 'A view still retains this session; it may error after deletion.',
       selection: '{n} selected, {size} total',
       confirmTitle: 'Permanently delete {n} archived session(s)?',
       confirmBody: 'This removes {size} of session logs and clears archive, pin and workspace membership entries. It cannot be undone.',
@@ -225,6 +227,7 @@ window.__ModuleLoader__.load({
 .dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dshpa-cell-title{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-cell-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-text-tertiary,#8b93a1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshpa-cell-hint{font-size:11px;color:var(--dsw-alias-text-secondary,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshpa-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;line-height:1.6;white-space:nowrap}
 .dshpa-badge.ok{background:#e8f5ec;color:#1a7f45}
 .dshpa-badge.warn{background:#fdf0e6;color:#a45b12}
@@ -515,6 +518,9 @@ window.__ModuleLoader__.load({
                           row.title || t('untitled'),
                         ),
                         h('span', { className: 'dshpa-cell-id', title: row.path }, row.id),
+                        row.open
+                          ? h('span', { className: 'dshpa-cell-hint', title: t('openHintTitle') }, t('openHint'))
+                          : null,
                       ),
                     ),
                     h('td', null, h('span', { className: 'dshpa-id' }, row.group)),
@@ -524,8 +530,8 @@ window.__ModuleLoader__.load({
                       null,
                       h(
                         'span',
-                        { className: `dshpa-badge ${row.running ? 'warn' : row.open ? 'info' : 'ok'}` },
-                        row.running ? t('statusRunning') : row.open ? t('statusOpen') : t('statusReady'),
+                        { className: `dshpa-badge ${row.running ? 'warn' : 'ok'}` },
+                        row.running ? t('statusRunning') : t('statusReady'),
                       ),
                     ),
                     h(

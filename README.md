@@ -83,9 +83,10 @@ dsh plugin --profile web remove dsh-purge-archived
 2. Open **Archived session purge** in the sidebar.
 3. Review the list: title, id, directory, size and state. The title is read from
    the session's projection cache; sessions that never got one show the
-   localized **Untitled** label. `Running` means a turn is in progress and
-   cannot be selected; `Open` is informational — the session is retained by a
-   tab, still selectable, and the tab may error after deletion.
+   localized **Untitled** label. The state column answers one question — can it
+   be deleted: `Running` means a turn is in progress and cannot be selected,
+   everything else is deletable. A session still retained by a view shows a
+   small hint under its id, because deleting it may make that view error.
 4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.

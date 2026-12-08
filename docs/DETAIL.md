@@ -12,8 +12,8 @@ archived session known to the workspace store:
 
 - session title (localized **Untitled** when the projection cache has none),
   its id, its working-directory group, and its byte size,
-- whether a turn is running (not selectable) or the session is merely open
-  in a tab (informational; still selectable),
+- whether a turn is running (not selectable) or the session is deletable; a
+  session still retained by a view carries a small hint under its id,
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
