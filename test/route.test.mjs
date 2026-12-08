@@ -276,13 +276,18 @@ test('a corrupt cache file is a miss, not a preview error', async () => {
 })
 
 test('a missing cached title is filled from the session controller', async () => {
+  const calls = []
   const controller = {
-    list: async () => [{ sessionId: 'session-a', projections: { values: { title: '来自控制器' } } }],
+    list: async (request, signal) => {
+      calls.push([request, signal])
+      return { items: [{ sessionId: 'session-a', projections: { values: { title: '来自控制器' } } }] }
+    },
   }
   const { route, home } = await fixture({ controller })
   try {
     const { payload } = await invoke(route, { action: 'preview' })
     assert.equal(payload.preview.archived[0].title, '来自控制器')
+    assert.equal(calls.length, 1)
   } finally {
     await rm(home, { recursive: true, force: true })
   }
@@ -295,6 +300,31 @@ test('a failing controller leaves the title null', async () => {
     const { status, payload } = await invoke(route, { action: 'preview' })
     assert.equal(status, 200)
     assert.equal(payload.preview.archived[0].title, null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('an unexpected controller payload leaves the title null instead of failing', async () => {
+  const controller = { list: async () => ({ total: 1, sessions: { a: 1 } }) }
+  const { route, home } = await fixture({ controller })
+  try {
+    const { status, payload } = await invoke(route, { action: 'preview' })
+    assert.equal(status, 200)
+    assert.equal(payload.preview.archived[0].title, null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a bare array controller answer is still accepted', async () => {
+  const controller = {
+    list: async () => [{ sessionId: 'session-a', projections: { values: { title: '数组形状' } } }],
+  }
+  const { route, home } = await fixture({ controller })
+  try {
+    const { payload } = await invoke(route, { action: 'preview' })
+    assert.equal(payload.preview.archived[0].title, '数组形状')
   } finally {
     await rm(home, { recursive: true, force: true })
   }
