@@ -131,3 +131,9 @@ test('notices dismiss themselves and can be closed', () => {
   assert.equal(source.includes('dshpa-alert-close'), true)
   assert.equal(source.includes("t('dismiss')"), true)
 })
+
+test('the client bundle id matches the package name', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(source.includes(`id: '${pkg.name}'`), true, `client.js must register "${pkg.name}"`)
+})

@@ -7,7 +7,8 @@
  * every identifier and returns skip reasons.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-purge-archived',
+  // Must equal the package name: the web loader keys client bundles by it.
+  id: 'dsh-archived-session-manager',
   factory(require) {
     const React = require('react')
     const h = React.createElement
