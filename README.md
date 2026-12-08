@@ -41,6 +41,8 @@ Host's in-memory state stays consistent; the plugin never rewrites
 ## Limitations
 
 - Deletion is permanent. There is no trash, undo, or soft-delete window.
+- Restoring does not bring back the pin that archiving dropped; pin the session
+  again if you need it.
 - Attachments are not reclaimed; disk usage stays until they are cleaned by
   another mechanism.
 - Run the purge from a single Harness instance. Two instances writing the
@@ -87,6 +89,11 @@ dsh plugin --profile web remove dsh-purge-archived
 4. Select sessions (or **Delete all archived**), type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.
+
+Each row also offers **Restore**, and the toolbar restores the whole selection.
+A restore only removes the archive marker: the log, the projection cache and the
+workspace slot are untouched, so the session returns to its recorded position.
+It cannot bring back a deleted session.
 
 The panel refreshes itself after a deletion; the sidebar list drops the
 sessions once the Host re-lists them.

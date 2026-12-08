@@ -8,7 +8,7 @@ import { createRoute, ROUTE_PATH, sanitizeTitle } from '../lib/route.js'
 import { resolvePaths } from '../lib/paths.js'
 
 /** Builds a throwaway DSH home and a route wired to fake Host services. */
-async function fixture({ agent, title, controller, cacheRaw } = {}) {
+async function fixture({ agent, title, controller, cacheRaw, unarchiveThrows } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'dshpa-route-'))
   const sessionDir = join(home, 'sessions', '--home-a--', 'session-a')
   await mkdir(sessionDir, { recursive: true })
@@ -49,7 +49,10 @@ async function fixture({ agent, title, controller, cacheRaw } = {}) {
   const ctx = {
     workspaceRegistry: {
       list: () => [workspace],
-      unarchiveSession: async (id) => calls.push(['unarchive', id]),
+      unarchiveSession: async (id) => {
+        calls.push(['unarchive', id])
+        if (unarchiveThrows) throw new Error('store busy')
+      },
       unpinSession: async (id) => calls.push(['unpin', id]),
     },
     agents: { get: () => agent },
@@ -338,6 +341,77 @@ test('titles are flattened to one line and bounded', () => {
   const long = sanitizeTitle('x'.repeat(200))
   assert.equal(long.length, 120)
   assert.equal(long.endsWith('…'), true)
+})
+
+test('unarchive restores a session without touching its log or cache', async () => {
+  const { route, home, paths, calls, sessionDir } = await fixture()
+  const cacheFile = join(paths.projcacheDir, 'session-a.json')
+  try {
+    const cacheBefore = await readFile(cacheFile, 'utf8')
+    const { status, payload } = await invoke(route, { action: 'unarchive', ids: ['session-a'] })
+    assert.equal(status, 200)
+    assert.deepEqual(payload.report.restored, ['session-a'])
+    assert.deepEqual(payload.report.skipped, [])
+    assert.deepEqual(calls, [['unarchive', 'session-a']])
+    assert.equal((await stat(sessionDir)).isDirectory(), true)
+    assert.equal(await readFile(cacheFile, 'utf8'), cacheBefore)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('unarchive without ids restores every archived session', async () => {
+  const { route, home, calls } = await fixture()
+  try {
+    const { payload } = await invoke(route, { action: 'unarchive' })
+    assert.deepEqual(payload.report.restored, ['session-a'])
+    assert.deepEqual(calls, [['unarchive', 'session-a']])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('an id that is not archived is skipped without a registry call', async () => {
+  const { route, home, calls } = await fixture()
+  try {
+    const { payload } = await invoke(route, { action: 'unarchive', ids: ['session-other'] })
+    assert.deepEqual(payload.report.restored, [])
+    assert.equal(payload.report.skipped[0].reason, 'not-archived')
+    assert.deepEqual(calls, [])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('an archived id without a log stays archived', async () => {
+  const { route, home, workspaceFile, calls } = await fixture()
+  try {
+    await writeFile(workspaceFile, JSON.stringify({
+      global: { archivedSessionIds: ['session-a', 'session-gone'], pinnedSessionIds: [] },
+      tables: { workspaces: {} },
+    }))
+    const { payload } = await invoke(route, { action: 'unarchive', ids: ['session-gone'] })
+    assert.deepEqual(payload.report.restored, [])
+    assert.equal(payload.report.skipped[0].reason, 'missing')
+    assert.deepEqual(calls, [])
+    const after = JSON.parse(await readFile(workspaceFile, 'utf8'))
+    assert.equal(after.global.archivedSessionIds.includes('session-gone'), true)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('a registry failure is reported per session', async () => {
+  const { route, home } = await fixture({ unarchiveThrows: true })
+  try {
+    const { status, payload } = await invoke(route, { action: 'unarchive', ids: ['session-a'] })
+    assert.equal(status, 200)
+    assert.deepEqual(payload.report.restored, [])
+    assert.equal(payload.report.skipped[0].reason, 'registry-error')
+    assert.match(payload.report.skipped[0].detail, /store busy/)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
 })
 
 /** Finds the backup file created by the purge. */

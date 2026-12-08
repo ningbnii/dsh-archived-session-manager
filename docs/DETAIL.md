@@ -17,6 +17,13 @@ archived session known to the workspace store:
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
+Each row also offers **Restore**, and the toolbar restores the selection. A
+restore only removes the archive marker: the log, the projection cache and the
+workspace membership slot stay untouched, so the session returns to its
+recorded position. Restoring is idempotent and never touches session data; it
+cannot bring back a deleted session, and it does not restore the pin that
+archiving dropped.
+
 Select sessions or choose **Delete all archived**, type `DELETE` in the
 confirmation dialog, and confirm. A report shows deleted count, freed bytes,
 skipped entries with reasons, and how many dangling ids were cleared.

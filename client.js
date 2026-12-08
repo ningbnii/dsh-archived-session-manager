@@ -23,6 +23,10 @@ window.__ModuleLoader__.load({
       selectNone: '取消选择',
       deleteSelected: '彻底删除所选',
       deleteAll: '彻底删除全部归档',
+      restore: '还原',
+      restoreSelected: '还原所选',
+      restoredNotice: '已还原 {n} 个会话',
+      columnActions: '操作',
       empty: '没有归档会话',
       emptyHint: '在会话列表里归档的会话会出现在这里。',
       loading: '正在读取归档会话…',
@@ -54,6 +58,8 @@ window.__ModuleLoader__.load({
         'current-session': '当前会话',
         'not-archived': '未归档',
         'not-found': '不存在',
+        missing: '缺失日志',
+        'registry-error': '写入失败',
         'fs-error': '文件系统错误',
       },
       confirmHint: '输入 DELETE 以确认',
@@ -68,6 +74,10 @@ window.__ModuleLoader__.load({
       selectNone: 'Clear selection',
       deleteSelected: 'Delete selected',
       deleteAll: 'Delete all archived',
+      restore: 'Restore',
+      restoreSelected: 'Restore selected',
+      restoredNotice: 'Restored {n} session(s)',
+      columnActions: 'Actions',
       empty: 'No archived sessions',
       emptyHint: 'Sessions you archive from the session list appear here.',
       loading: 'Reading archived sessions…',
@@ -99,6 +109,8 @@ window.__ModuleLoader__.load({
         'current-session': 'current session',
         'not-archived': 'not archived',
         'not-found': 'missing',
+        missing: 'log missing',
+        'registry-error': 'store write failed',
         'fs-error': 'filesystem error',
       },
       confirmHint: 'Type DELETE to confirm',
@@ -197,6 +209,9 @@ window.__ModuleLoader__.load({
 .dshpa-btn.primary:hover:not(:disabled){background:#1d4fd7}
 .dshpa-btn.danger{background:#dc2626;border-color:#dc2626;color:#fff}
 .dshpa-btn.danger:hover:not(:disabled){background:#b91c1c}
+.dshpa-linkbtn{appearance:none;border:0;background:none;color:#2563eb;font:inherit;font-size:12.5px;cursor:pointer;padding:3px 6px;border-radius:6px}
+.dshpa-linkbtn:hover:not(:disabled){background:#eef3ff}
+.dshpa-linkbtn:disabled{opacity:.45;cursor:default}
 .dshpa-card{border:1px solid var(--dsw-alias-border-default,#e3e7ee);border-radius:12px;background:var(--dsw-alias-bg-primary,#fff);overflow:hidden}
 .dshpa-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--dsw-alias-border-default,#eceff4);
   font-size:12px;color:var(--dsw-alias-text-secondary,#6b7280);flex-wrap:wrap}
@@ -254,6 +269,8 @@ window.__ModuleLoader__.load({
       const [confirming, setConfirming] = useState(null)
       const [typed, setTyped] = useState('')
       const [busy, setBusy] = useState(false)
+      const [restoring, setRestoring] = useState(false)
+      const [notice, setNotice] = useState(null)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
       const mounted = useRef(true)
@@ -333,6 +350,24 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const restoreIds = async (ids) => {
+        if (ids.length === 0 || restoring) return
+        setRestoring(true)
+        setActionError(null)
+        setNotice(null)
+        try {
+          const payload = await call({ action: 'unarchive', ids })
+          if (!mounted.current) return
+          setNotice(payload.report?.restored?.length ?? 0)
+          setSelected(new Set())
+          await load()
+        } catch (error) {
+          if (mounted.current) setActionError(error.message)
+        } finally {
+          if (mounted.current) setRestoring(false)
+        }
+      }
+
       useEffect(() => {
         if (!confirming) return undefined
         const onKey = (event) => {
@@ -365,6 +400,12 @@ window.__ModuleLoader__.load({
               t('selectAll')),
             h('button', { type: 'button', className: 'dshpa-btn', onClick: selectNone, disabled: busy || selected.size === 0 },
               t('selectNone')),
+            h('button', {
+              type: 'button',
+              className: 'dshpa-btn',
+              disabled: busy || restoring || selected.size === 0,
+              onClick: () => restoreIds([...selected]),
+            }, `${t('restoreSelected')} (${selected.size})`),
             h('button', {
               type: 'button',
               className: 'dshpa-btn danger',
@@ -401,6 +442,9 @@ window.__ModuleLoader__.load({
           : null,
 
         actionError ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`) : null,
+        notice !== null
+          ? h('div', { className: 'dshpa-alert ok' }, t('restoredNotice', { n: notice }))
+          : null,
 
         state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,
 
@@ -439,6 +483,7 @@ window.__ModuleLoader__.load({
                     h('th', null, t('columnGroup')),
                     h('th', { style: { width: 96 } }, t('columnSize')),
                     h('th', { style: { width: 110 } }, t('columnStatus')),
+                    h('th', { style: { width: 72 } }, t('columnActions')),
                   ),
                 ),
                 h(
@@ -482,6 +527,16 @@ window.__ModuleLoader__.load({
                         { className: `dshpa-badge ${row.running ? 'warn' : row.open ? 'info' : 'ok'}` },
                         row.running ? t('statusRunning') : row.open ? t('statusOpen') : t('statusReady'),
                       ),
+                    ),
+                    h(
+                      'td',
+                      null,
+                      h('button', {
+                        type: 'button',
+                        className: 'dshpa-linkbtn',
+                        disabled: busy || restoring,
+                        onClick: () => restoreIds([row.id]),
+                      }, t('restore')),
                     ),
                   )),
                 ),
