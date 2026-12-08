@@ -39,6 +39,16 @@ jobs:
           # npm 11.5+ is required for the OIDC exchange.
           node-version: 24
 
+      - name: Diagnose the publish path
+        run: |
+          echo "node $(node -v)"
+          echo "npm $(npm -v)"
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "oidc: request URL available"
+          else
+            echo "oidc: request URL missing (id-token permission not granted to this step)"
+          fi
+
       - name: Refuse a tag that disagrees with package.json
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
