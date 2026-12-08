@@ -219,7 +219,7 @@ window.__ModuleLoader__.load({
 
     /** Set by `apply` from `ctx.locale`; null when the service is unavailable. */
     let localeFace = null
-    let sessionsFace = null
+    let clientCtx = null
 
     function browserLanguage() {
       try {
@@ -248,6 +248,20 @@ window.__ModuleLoader__.load({
       : function useActiveLocaleOnce() {
         return readLocale()
       }
+
+    /**
+     * Resolve the client session service on demand.
+     * A plugin's apply may run before that service is registered, so caching the
+     * handle at apply time can leave it permanently null.
+     */
+    function sessionsService() {
+      try {
+        if (clientCtx === null) return null
+        return (typeof clientCtx.get === 'function' ? clientCtx.get('sessions') : clientCtx.sessions) || null
+      } catch {
+        return null
+      }
+    }
 
     let relativeFormatter = null
     let relativeLocale = null
@@ -691,10 +705,18 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           await load()
           // The Host announces the new session, but its disposal also removes it
           // from the client list; re-list so the sidebar shows it immediately.
-          try {
-            if (sessionsFace !== null && typeof sessionsFace.refresh === 'function') await sessionsFace.refresh()
-          } catch {
-            /* a failed re-list only costs the user a manual refresh */
+          const sessions = sessionsService()
+          if (sessions !== null && typeof sessions.refresh === 'function') {
+            try {
+              await sessions.refresh()
+            } catch {
+              /* a failed re-list only costs the user a manual refresh */
+            }
+            // The list baseline can land before the import's rows do; one more
+            // read a moment later closes that race without polling the sidebar.
+            setTimeout(() => {
+              sessions.refresh().catch(() => {})
+            }, 1200)
           }
         } catch (error) {
           if (mounted.current) setActionError(error.message)
@@ -1180,12 +1202,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
           /* locale is optional; the panel falls back to the browser language */
           localeFace = null
         }
-        try {
-          sessionsFace = (ctx && (typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions)) || null
-        } catch {
-          /* the session list is optional; polling still refreshes the panel */
-          sessionsFace = null
-        }
+        clientCtx = ctx || null
         const slots = ctx && ctx.slots
         if (!slots || typeof slots.inject !== 'function' || typeof slots.register !== 'function') return
         const register = () => {
