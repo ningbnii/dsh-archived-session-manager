@@ -154,3 +154,34 @@ test('proceeds when storage reports no such session', async () => {
     await rm(home, { recursive: true, force: true })
   }
 })
+
+test('closes an abandoned handle when the handover fails', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'dshpa-import-'))
+  try {
+    const paths = resolvePaths({ DSH_HOME: home }, {})
+    const calls = []
+    const ctx = services(calls)
+    ctx.sessionData = {
+      create: async (header) => {
+        calls.push(['create', header.id])
+        return { close: async () => calls.push(['close-data']) }
+      },
+    }
+    ctx.agents = {
+      createFromData: async () => {
+        throw new Error('agent factory refused')
+      },
+    }
+    const route = createImportRoute({ ctx, paths })
+    const zip = buildZip([{ name: 'session.v4.jsonl', data: sessionLog() }])
+    const response = await route.fetch(upload(zip))
+    const payload = await response.json()
+    assert.equal(payload.ok, false)
+    assert.equal(payload.code, 'create-failed')
+    const closeIndex = calls.findIndex((call) => call[0] === 'close-data')
+    assert.notEqual(closeIndex, -1, 'the abandoned data handle must be closed')
+    assert.equal(calls.some((call) => call[0] === 'attach'), false)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
