@@ -21,6 +21,14 @@ archived session known to the workspace store:
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
+**Import** rebuilds a session from a ZIP this plugin exported. The host parses
+the archive, validates the header and every event, then creates the session
+through its own API and attaches it to a workspace; the recorded working
+directory becomes that workspace's path. Attachments stay content-addressed,
+so the log's references resolve again. The format version must match, ids are
+never overwritten, forked archives are refused, and `subagents/` logs are
+reported but not imported.
+
 Each row also offers **Export**, which streams one ZIP from the host:
 the session log, its subagent logs and every referenced attachment. The file is
 saved by the browser, so it is a second copy on another disk. An export is an

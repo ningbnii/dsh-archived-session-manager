@@ -102,3 +102,12 @@ test('quick selects cover idle and large sessions', () => {
   assert.equal(source.includes('addToSelection(idleIds)'), true)
   assert.equal(source.includes('addToSelection(largeIds)'), true)
 })
+
+test('the panel can import an exported archive', () => {
+  assert.equal(source.includes('${ENDPOINT}/import'), true)
+  assert.equal(source.includes("type: 'file'"), true)
+  assert.equal(source.includes("accept: '.zip,application/zip'"), true)
+  assert.equal(source.includes('importFile(file)'), true)
+  assert.equal(source.includes('L.importCodes[code]'), true)
+  assert.equal(source.includes("t('importedStats'"), true)
+})

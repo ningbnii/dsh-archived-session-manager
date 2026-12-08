@@ -28,6 +28,30 @@ window.__ModuleLoader__.load({
       footHint: '删除不可恢复，附件不受影响。',
       restore: '还原',
       export: '导出',
+      import: '导入',
+      importing: '正在导入…',
+      importHint: '选择本插件导出的 ZIP',
+      importedTitle: '导入完成',
+      importedBody: '已导入 {id}',
+      importedStats: '{events} 条事件，写回 {saved} 个附件',
+      importedSkipped: '{n} 个附件被跳过',
+      importedSubagents: '{n} 个子会话未导入',
+      importFailed: '导入失败',
+      importCodes: {
+        'already-exists': '该会话已存在',
+        'format-mismatch': '导出包的格式版本与当前不一致',
+        'forked-unsupported': '分叉会话暂不支持导入',
+        'missing-log': '导出包里没有会话日志',
+        'ambiguous-log': '导出包里有多份会话日志',
+        'corrupt-log': '日志内容损坏',
+        'unsafe-entry': '导出包条目路径不安全',
+        'not-a-zip': '不是有效的 ZIP 文件',
+        'too-large': '文件超过体积上限',
+        'no-workspace': '没有可挂载的工作区',
+        'create-failed': '创建会话失败',
+        busy: '已有导入正在进行',
+        'import-failed': '导入失败',
+      },
       exportedNotice: '已下载 {name}（{size}）',
       exportAuth: '登录状态已失效，请重新登录后再导出',
       exportMissing: '会话日志已不存在，未生成压缩包',
@@ -98,6 +122,30 @@ window.__ModuleLoader__.load({
       footHint: 'Deletion is permanent. Attachments are unaffected.',
       restore: 'Restore',
       export: 'Export',
+      import: 'Import',
+      importing: 'Importing…',
+      importHint: 'Choose a ZIP exported by this plugin',
+      importedTitle: 'Import complete',
+      importedBody: 'Imported {id}',
+      importedStats: '{events} events, {saved} attachment(s) restored',
+      importedSkipped: '{n} attachment(s) skipped',
+      importedSubagents: '{n} subagent(s) not imported',
+      importFailed: 'Import failed',
+      importCodes: {
+        'already-exists': 'that session already exists',
+        'format-mismatch': 'the archive format version does not match this build',
+        'forked-unsupported': 'forked sessions cannot be imported yet',
+        'missing-log': 'the archive has no session log',
+        'ambiguous-log': 'the archive has more than one session log',
+        'corrupt-log': 'the session log is damaged',
+        'unsafe-entry': 'the archive contains an unsafe entry path',
+        'not-a-zip': 'that file is not a valid ZIP',
+        'too-large': 'the file exceeds the size limit',
+        'no-workspace': 'no workspace is available',
+        'create-failed': 'creating the session failed',
+        busy: 'an import is already running',
+        'import-failed': 'import failed',
+      },
       exportedNotice: 'Downloaded {name} ({size})',
       exportAuth: 'Your sign-in expired; sign in again to export',
       exportMissing: 'The session log no longer exists; nothing was downloaded',
@@ -472,6 +520,9 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [restoring, setRestoring] = useState(false)
       const [revealing, setRevealing] = useState(null)
       const [exporting, setExporting] = useState(null)
+      const [importing, setImporting] = useState(false)
+      const [importResult, setImportResult] = useState(null)
+      const fileInput = useRef(null)
       const [sortKey, setSortKey] = useState('size')
       const [sortDir, setSortDir] = useState('desc')
       const [notice, setNotice] = useState(null)
@@ -600,6 +651,40 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         }
       }
 
+      const importFile = async (file) => {
+        if (!file || importing) return
+        setImporting(true)
+        setActionError(null)
+        setNotice(null)
+        setImportResult(null)
+        try {
+          const response = await fetch(`${ENDPOINT}/import`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/zip' },
+            body: file,
+          })
+          let payload = null
+          try {
+            payload = await response.json()
+          } catch {
+            payload = null
+          }
+          if (!mounted.current) return
+          if (!response.ok || !payload || payload.ok !== true) {
+            const code = (payload && payload.code) || 'import-failed'
+            setActionError(`${t('importFailed')} — ${L.importCodes[code] || (payload && payload.error) || code}`)
+            return
+          }
+          setImportResult(payload.imported)
+          await load()
+        } catch (error) {
+          if (mounted.current) setActionError(error.message)
+        } finally {
+          if (mounted.current) setImporting(false)
+        }
+      }
+
       const exportSession = async (row) => {
         if (exporting !== null) return
         setExporting(row.id)
@@ -714,6 +799,26 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
             h(
               'div',
               { className: 'dshpa-actions' },
+              h('input', {
+                ref: fileInput,
+                type: 'file',
+                accept: '.zip,application/zip',
+                style: { display: 'none' },
+                onChange: (event) => {
+                  const file = event.target.files && event.target.files[0]
+                  event.target.value = ''
+                  importFile(file)
+                },
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dshpa-btn',
+                title: t('importHint'),
+                disabled: busy || importing,
+                onClick: () => {
+                  if (fileInput.current) fileInput.current.click()
+                },
+              }, importing ? t('importing') : t('import')),
               h('button', { type: 'button', className: 'dshpa-btn', onClick: load, disabled: busy }, t('refresh')),
               h('button', {
                 type: 'button',
@@ -755,6 +860,30 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
             : null,
           notice
             ? h('div', { className: `dshpa-alert ${noticeFailed ? 'error' : 'ok'}` }, noticeText(notice))
+            : null,
+
+          importResult
+            ? h(
+              'div',
+              { className: 'dshpa-alert ok' },
+              h('strong', null, t('importedTitle')),
+              h(
+                'ul',
+                { className: 'dshpa-list' },
+                h('li', null, t('importedBody', { id: importResult.id })),
+                h('li', null, t('importedStats', {
+                  events: importResult.events,
+                  saved: importResult.attachments ? importResult.attachments.saved : 0,
+                })),
+                importResult.warnings && importResult.warnings.length > 0
+                  ? h('li', null, importResult.warnings
+                    .map((warning) => (warning.reason === 'subagents-skipped'
+                      ? t('importedSubagents', { n: warning.count })
+                      : `${warning.name}（${warning.reason}）`))
+                    .join('；'))
+                  : null,
+              ),
+            )
             : null,
 
           state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,

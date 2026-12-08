@@ -23,7 +23,7 @@
  */
 
 import { resolvePaths } from './lib/paths.js'
-import { createRoute } from './lib/route.js'
+import { createImportRoute, createRoute } from './lib/route.js'
 
 /** Cordis plugin name; the patch row reuses it. */
 export const name = 'purge-archived'
@@ -40,7 +40,9 @@ export function apply(ctx, config = {}) {
   const paths = resolvePaths(process.env, config)
   const install = (scoped) => {
     const route = createRoute({ ctx: scoped, paths, config })
+    const importRoute = createImportRoute({ ctx: scoped, paths })
     scoped.effect(() => scoped.connection.fetch.register(route))
+    scoped.effect(() => scoped.connection.fetch.register(importRoute))
   }
   if (typeof ctx.inject === 'function') {
     ctx.inject(['connection', 'workspaceRegistry', 'agents'], install)

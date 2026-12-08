@@ -41,8 +41,10 @@ Host's in-memory state stays consistent; the plugin never rewrites
 ## Limitations
 
 - Deletion is permanent. There is no trash, undo, or soft-delete window.
-- An export is a readable archive, not a restorable session: DSH has no import
-  route, so keeping a ZIP does not bring the session back into the sidebar.
+- Import needs the same session format version as the running build; a package
+  from a different DSH version is refused rather than migrated.
+- Import rewrites the session's recorded working directory to the target
+  workspace, and does not carry subagent logs.
 - Restoring does not bring back the pin that archiving dropped; pin the session
   again if you need it.
 - Attachments are not reclaimed; disk usage stays until they are cleaned by
@@ -118,6 +120,14 @@ Each row also offers **Restore**, and the toolbar restores the whole selection.
 A restore only removes the archive marker: the log, the projection cache and the
 workspace slot are untouched, so the session returns to its recorded position.
 It cannot bring back a deleted session.
+
+**Import** takes a ZIP this plugin exported and rebuilds it as a live session:
+the log is validated, the session is created through the Host's own session API,
+and it is attached to a workspace (its recorded working directory is rewritten to
+that workspace's path). Attachments referenced by the log are stored back by
+content. The archive's format version must match this DSH build, an existing
+session id is never overwritten, forked sessions are refused, and subagent logs
+are counted but not imported.
 
 The panel refreshes itself after a deletion; the sidebar list drops the
 sessions once the Host re-lists them.
