@@ -137,3 +137,11 @@ test('the client bundle id matches the package name', async () => {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(source.includes(`id: '${pkg.name}'`), true, `client.js must register "${pkg.name}"`)
 })
+
+test('the panel title matches the plugin metadata', async () => {
+  const { readFile } = await import('node:fs/promises')
+  for (const [file, locale] of [['../locale/zh.json', 'ZH'], ['../locale/en.json', 'EN']]) {
+    const meta = JSON.parse(await readFile(new URL(file, import.meta.url), 'utf8'))
+    assert.equal(source.includes(`title: '${meta.meta.title}'`), true, `${locale} title drifted from ${file}`)
+  }
+})

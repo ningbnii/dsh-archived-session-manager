@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Archived session purge",
-    "description": "Preview archived sessions and permanently delete their logs plus every archive, pin and workspace membership entry, from a sidebar panel with confirmation.",
+    "title": "Archived sessions",
+    "description": "Manage archived sessions from a sidebar panel: preview and permanently delete their logs, restore them, export a ZIP, or import one back, while clearing archive, pin and workspace membership entries.",
     "detail": "docs/DETAIL.md"
   }
 }

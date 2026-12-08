@@ -1,4 +1,4 @@
-# Archived session manager
+# Archived sessions
 
 English | [简体中文](README.zh.md)
 
@@ -103,7 +103,7 @@ when there is one, every deletable session otherwise.
 ## Usage
 
 1. Archive the sessions you no longer need (session row → **Archive**).
-2. Open **Archived session purge** in the sidebar.
+2. Open **Archived sessions** in the sidebar.
 3. Review the list: title, id, directory, size and state. The title is read from
    the session's projection cache; sessions that never got one show the
    localized **Untitled** label. The state column answers one question — can it

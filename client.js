@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     const EXPORT_ENDPOINT = '/api/session.export'
 
     const ZH = {
-      title: '归档会话清理',
+      title: '归档会话',
       subtitle: '归档会话的日志与全部指针一并移除，释放磁盘占用。删除不可恢复，附件不受影响。',
       refresh: '刷新',
       selectAllLabel: '全选',
@@ -114,7 +114,7 @@ window.__ModuleLoader__.load({
     }
 
     const EN = {
-      title: 'Archived session purge',
+      title: 'Archived sessions',
       subtitle: 'Removes archived logs and every pointer to them to reclaim disk. Permanent; attachments are unaffected.',
       refresh: 'Refresh',
       selectAllLabel: 'Select all',

@@ -1,4 +1,4 @@
-# Archived session purge
+# Archived sessions
 
 DeepSeek Harness archives sessions but never deletes them. Archiving writes an
 id into the durable workspace store; the session log keeps occupying disk, and
@@ -7,7 +7,7 @@ it. This plugin adds that deletion path to the Web UI.
 
 ## What it does
 
-The sidebar entry **Archived session purge** opens a panel that lists every
+The sidebar entry **Archived sessions** opens a panel that lists every
 archived session known to the workspace store:
 
 - session title (localized **Untitled** when the projection cache has none),
