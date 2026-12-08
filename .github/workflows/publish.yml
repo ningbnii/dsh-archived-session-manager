@@ -47,7 +47,7 @@ jobs:
           test "$version" = "$tag" || { echo "::error::tag ${tag} does not match package.json ${version}"; exit 1; }
 
       - name: Test
-        run: node --test 'test/*.test.mjs'
+        run: node --test test/*.test.mjs
 
       - name: Show what would ship
         run: npm pack --dry-run

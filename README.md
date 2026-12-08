@@ -161,7 +161,7 @@ optional dry run.
 ## Development
 
 ```bash
-node --test test/
+node --test test/*.test.mjs
 ```
 
 The tests cover directory scanning, store reading, guard rules, deletion

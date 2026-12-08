@@ -133,7 +133,7 @@ git tag v1.0.1 && git push origin v1.0.1
 ## 开发
 
 ```bash
-node --test test/
+node --test test/*.test.mjs
 ```
 
 测试覆盖目录扫描、名单读取、拦截规则、删除顺序、幂等、孤儿清理和部分失败。跑测试不需要启动 Harness——算法把副作用当参数传进去，所以可以单独验。
