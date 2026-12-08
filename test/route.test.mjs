@@ -258,6 +258,20 @@ test('preview reads the cached title projection', async () => {
   }
 })
 
+test('preview reports when the session was last written', async () => {
+  const before = Date.now()
+  const { route, home } = await fixture()
+  try {
+    const { payload } = await invoke(route, { action: 'preview' })
+    const { lastActiveAt } = payload.preview.archived[0]
+    assert.equal(typeof lastActiveAt, 'number')
+    assert.ok(lastActiveAt > 0)
+    assert.ok(lastActiveAt <= before + 1000, 'the newest write cannot be in the future')
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
 test('a session without a cached title reports null', async () => {
   const { route, home } = await fixture()
   try {

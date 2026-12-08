@@ -15,6 +15,9 @@ archived session known to the workspace store:
 - whether a turn is running (not selectable) or the session is deletable,
 - a clickable working-directory cell: the host file manager reveals that log
   folder, or the path is copied when the host has no desktop,
+- the newest write time inside the directory as **Last active**, shown as a
+  relative time and sortable from its header, plus quick selects for
+  sessions idle 30 days or larger than 10 MB,
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 

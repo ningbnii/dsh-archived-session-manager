@@ -84,3 +84,21 @@ test('export is not a gate on deletion', () => {
   const dialog = source.slice(source.indexOf("className: 'dshpa-dialog'"), source.indexOf('dshpa-dialog-foot'))
   assert.equal(/export/i.test(dialog), false, 'the confirmation dialog must stay free of export copy')
 })
+
+test('the list carries last activity and lets it sort', () => {
+  assert.equal(source.includes("columnActive: '最后活跃'"), true)
+  assert.equal(source.includes('formatRelative(row.lastActiveAt, active)'), true)
+  assert.equal(source.includes("toggleSort('active')"), true)
+  assert.equal(source.includes("toggleSort('size')"), true)
+  assert.equal(source.includes('sortedRows.map'), true)
+  assert.equal(source.includes('lastActiveAt'), true)
+})
+
+test('quick selects cover idle and large sessions', () => {
+  assert.equal(source.includes("t('quickOld')"), true)
+  assert.equal(source.includes("t('quickLarge')"), true)
+  assert.equal(source.includes('30 * 86_400_000'), true)
+  assert.equal(source.includes('10 * 1024 * 1024'), true)
+  assert.equal(source.includes('addToSelection(idleIds)'), true)
+  assert.equal(source.includes('addToSelection(largeIds)'), true)
+})

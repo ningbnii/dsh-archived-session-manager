@@ -97,9 +97,11 @@ when there is one, every deletable session otherwise.
    the session's projection cache; sessions that never got one show the
    localized **Untitled** label. The state column answers one question — can it
    be deleted: `Running` means a turn is in progress and cannot be selected,
-   everything else is deletable. Click a directory to reveal that session's log
-   folder in the host file manager; when the host has no desktop, the path is
-   copied instead.
+   everything else is deletable. **Last active** is when the log was last written,
+   and both it and the size sort by clicking the header. Two quick selects add
+   every session idle for 30 days, or using more than 10 MB, to the current
+   selection. Click a directory to reveal that session's log folder in the host
+   file manager; when the host has no desktop, the path is copied instead.
 4. Select sessions with the row boxes, or use the header box for all, then click
    the single delete button: its label states the scope — the selection when
    there is one, every deletable session otherwise. Type `DELETE`, confirm.

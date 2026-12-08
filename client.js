@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
       selectAllLabel: '全选',
       metaTotal: '{n} 个归档会话，共 {size}',
       metaSelected: '已选 {n} 个，{size}',
-      deleteScopeAll: '彻底删除全部 {n} 个归档',
+      deleteScopeAll: '彻底删除全部 {n} 个可删除归档',
       deleteScopeSelected: '彻底删除所选 ({n})',
       footHint: '删除不可恢复，附件不受影响。',
       restore: '还原',
@@ -43,6 +43,16 @@ window.__ModuleLoader__.load({
       columnSession: '会话',
       untitled: '未命名',
       columnGroup: '工作目录',
+      columnActive: '最后活跃',
+      activeHint: '该会话日志最后一次写入的时间',
+      activeNow: '刚刚',
+      quickLabel: '快选',
+      quickOld: '30 天未动',
+      quickOldHint: '选中 30 天内没有写入日志的会话',
+      quickLarge: '大于 10MB',
+      quickLargeHint: '选中占用超过 10MB 的会话',
+      sortBySize: '按占用排序',
+      sortByActive: '按最后活跃时间排序',
       dirHint: '在文件管理器中打开',
       revealedNotice: '已在宿主机文件管理器中打开',
       copiedNotice: '宿主机没有可用桌面，已复制路径：{path}',
@@ -83,7 +93,7 @@ window.__ModuleLoader__.load({
       selectAllLabel: 'Select all',
       metaTotal: '{n} archived session(s), {size} total',
       metaSelected: '{n} selected, {size}',
-      deleteScopeAll: 'Delete all {n} archived',
+      deleteScopeAll: 'Delete all {n} deletable',
       deleteScopeSelected: 'Delete selected ({n})',
       footHint: 'Deletion is permanent. Attachments are unaffected.',
       restore: 'Restore',
@@ -103,6 +113,16 @@ window.__ModuleLoader__.load({
       columnSession: 'Session',
       untitled: 'Untitled',
       columnGroup: 'Directory',
+      columnActive: 'Last active',
+      activeHint: 'When this session log was last written',
+      activeNow: 'just now',
+      quickLabel: 'Quick select',
+      quickOld: '30 days idle',
+      quickOldHint: 'Select sessions with no writes in the last 30 days',
+      quickLarge: 'Over 10 MB',
+      quickLargeHint: 'Select sessions using more than 10 MB',
+      sortBySize: 'Sort by size',
+      sortByActive: 'Sort by last activity',
       dirHint: 'Open in the file manager',
       revealedNotice: 'Opened on the host desktop',
       copiedNotice: 'No host desktop available; path copied: {path}',
@@ -177,6 +197,47 @@ window.__ModuleLoader__.load({
       : function useActiveLocaleOnce() {
         return readLocale()
       }
+
+    let relativeFormatter = null
+    let relativeLocale = null
+
+    /** "3 days ago" in the active UI language; exact when Intl is missing. */
+    function formatRelative(ms, locale) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms)) return '—'
+      const delta = ms - Date.now()
+      const abs = Math.abs(delta)
+      const minute = 60_000
+      const hour = 3_600_000
+      const day = 86_400_000
+      const month = 2_592_000_000
+      const year = 31_536_000_000
+      let unit = 'minute'
+      let value = Math.round(delta / minute)
+      if (abs >= year) {
+        unit = 'year'
+        value = Math.round(delta / year)
+      } else if (abs >= month) {
+        unit = 'month'
+        value = Math.round(delta / month)
+      } else if (abs >= day) {
+        unit = 'day'
+        value = Math.round(delta / day)
+      } else if (abs >= hour) {
+        unit = 'hour'
+        value = Math.round(delta / hour)
+      } else if (abs < minute) {
+        return translate(dictFor(locale), 'activeNow')
+      }
+      try {
+        if (relativeFormatter === null || relativeLocale !== locale) {
+          relativeFormatter = new Intl.RelativeTimeFormat(locale || undefined, { numeric: 'auto' })
+          relativeLocale = locale
+        }
+        return relativeFormatter.format(value, unit)
+      } catch {
+        return new Date(ms).toLocaleDateString()
+      }
+    }
 
     /** Human-readable byte count. */
     function formatBytes(bytes) {
@@ -307,6 +368,19 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
 .dshpa-meta{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:0 2px 10px;
   font-size:12.5px;color:var(--p-ink2);font-variant-numeric:tabular-nums}
 .dshpa-meta-sel{color:var(--p-ink);font-weight:550}
+.dshpa-meta-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dshpa-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dshpa-quick-label{font-size:11.5px;color:var(--p-ink3)}
+.dshpa-chip{height:24px;padding:0 9px;border:1px solid var(--p-line);border-radius:6px;background:var(--p-surface);
+  font:11.5px/1 var(--p-font);color:var(--p-ink2);cursor:pointer;white-space:nowrap;
+  transition:background .12s,border-color .12s,color .12s}
+.dshpa-chip:hover:not(:disabled){background:var(--p-tint);color:var(--p-ink);border-color:color-mix(in srgb,var(--p-ink) 18%,var(--p-line))}
+.dshpa-chip:disabled{opacity:.4;cursor:default}
+.dshpa-th-active,.dshpa-td-active{width:104px;white-space:nowrap}
+.dshpa-td-active{color:var(--p-ink2);font-size:12.5px;font-variant-numeric:tabular-nums}
+.dshpa-sort{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.dshpa-sort:hover{color:var(--p-ink)}
+.dshpa-sort-mark{font-size:10px;line-height:1;min-width:8px}
 .dshpa-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 .dshpa-table th{position:sticky;top:0;z-index:1;background:var(--p-surface);text-align:left;font-size:11.5px;
   font-weight:500;letter-spacing:.01em;color:var(--p-ink3);padding:10px 12px;white-space:nowrap;
@@ -398,6 +472,8 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [restoring, setRestoring] = useState(false)
       const [revealing, setRevealing] = useState(null)
       const [exporting, setExporting] = useState(null)
+      const [sortKey, setSortKey] = useState('size')
+      const [sortDir, setSortDir] = useState('desc')
       const [notice, setNotice] = useState(null)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
@@ -434,6 +510,37 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
 
       const rows = state.data ? state.data.archived : []
       const selectable = useMemo(() => rows.filter((row) => !row.running).map((row) => row.id), [rows])
+      const sortedRows = useMemo(() => {
+        const factor = sortDir === 'asc' ? 1 : -1
+        const value = (row) => (sortKey === 'active' ? (row.lastActiveAt ?? 0) : row.sizeBytes)
+        return [...rows].sort((left, right) => (value(left) - value(right)) * factor || left.id.localeCompare(right.id))
+      }, [rows, sortKey, sortDir])
+
+      const toggleSort = (key) => {
+        if (sortKey === key) {
+          setSortDir((current) => (current === 'desc' ? 'asc' : 'desc'))
+          return
+        }
+        setSortKey(key)
+        setSortDir('desc')
+      }
+
+      const idleIds = useMemo(() => {
+        const cutoff = Date.now() - 30 * 86_400_000
+        return rows
+          .filter((row) => !row.running && typeof row.lastActiveAt === 'number' && row.lastActiveAt < cutoff)
+          .map((row) => row.id)
+      }, [rows])
+
+      const largeIds = useMemo(
+        () => rows.filter((row) => !row.running && row.sizeBytes > 10 * 1024 * 1024).map((row) => row.id),
+        [rows],
+      )
+
+      const addToSelection = (ids) => {
+        if (ids.length === 0) return
+        setSelected((current) => new Set([...current, ...ids]))
+      }
       const selectedBytes = useMemo(
         () => rows.reduce((total, row) => (selected.has(row.id) ? total + row.sizeBytes : total), 0),
         [rows, selected],
@@ -671,7 +778,30 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                   h(
                     'div',
                     { key: 'meta', className: 'dshpa-meta' },
-                    h('span', null, t('metaTotal', { n: rows.length, size: formatBytes(totalBytes) })),
+                    h(
+                      'div',
+                      { className: 'dshpa-meta-left' },
+                      h('span', null, t('metaTotal', { n: rows.length, size: formatBytes(totalBytes) })),
+                      h(
+                        'div',
+                        { className: 'dshpa-quick' },
+                        h('span', { className: 'dshpa-quick-label' }, t('quickLabel')),
+                        h('button', {
+                          type: 'button',
+                          className: 'dshpa-chip',
+                          title: t('quickOldHint'),
+                          disabled: busy || idleIds.length === 0,
+                          onClick: () => addToSelection(idleIds),
+                        }, `${t('quickOld')} (${idleIds.length})`),
+                        h('button', {
+                          type: 'button',
+                          className: 'dshpa-chip',
+                          title: t('quickLargeHint'),
+                          disabled: busy || largeIds.length === 0,
+                          onClick: () => addToSelection(largeIds),
+                        }, `${t('quickLarge')} (${largeIds.length})`),
+                      ),
+                    ),
                     selected.size > 0
                       ? h('span', { className: 'dshpa-meta-sel' }, t('metaSelected', { n: selected.size, size: formatBytes(selectedBytes) }))
                       : null,
@@ -684,9 +814,10 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                       null,
                       h('col', { style: { width: 40 } }),
                       h('col', null),
-                      h('col', { style: { width: '26%' } }),
-                      h('col', { style: { width: 96 } }),
+                      h('col', { style: { width: '24%' } }),
                       h('col', { style: { width: 104 } }),
+                      h('col', { style: { width: 92 } }),
+                      h('col', { style: { width: 92 } }),
                       h('col', { style: { width: 116 } }),
                     ),
                     h(
@@ -709,7 +840,26 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                         ),
                         h('th', null, t('columnSession')),
                         h('th', { className: 'dshpa-th-group' }, t('columnGroup')),
-                        h('th', { className: 'dshpa-th-num' }, t('columnSize')),
+                        h(
+                          'th',
+                          { className: 'dshpa-th-active', 'aria-sort': sortKey === 'active' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none' },
+                          h('button', {
+                            type: 'button',
+                            className: 'dshpa-sort',
+                            'aria-label': t('sortByActive'),
+                            onClick: () => toggleSort('active'),
+                          }, t('columnActive'), h('span', { className: 'dshpa-sort-mark' }, sortKey === 'active' ? (sortDir === 'desc' ? '↓' : '↑') : '')),
+                        ),
+                        h(
+                          'th',
+                          { className: 'dshpa-th-num', 'aria-sort': sortKey === 'size' ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none' },
+                          h('button', {
+                            type: 'button',
+                            className: 'dshpa-sort',
+                            'aria-label': t('sortBySize'),
+                            onClick: () => toggleSort('size'),
+                          }, t('columnSize'), h('span', { className: 'dshpa-sort-mark' }, sortKey === 'size' ? (sortDir === 'desc' ? '↓' : '↑') : '')),
+                        ),
                         h('th', null, t('columnStatus')),
                         h('th', { className: 'dshpa-th-action' }, t('columnActions')),
                       ),
@@ -717,7 +867,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                     h(
                       'tbody',
                       null,
-                      rows.map((row) => h(
+                      sortedRows.map((row) => h(
                         'tr',
                         { key: row.id, className: selected.has(row.id) ? 'is-selected' : undefined },
                         h(
@@ -756,6 +906,15 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                             disabled: busy || revealing === row.id,
                             onClick: () => revealDir(row),
                           }, row.group),
+                        ),
+                        h(
+                          'td',
+                          { className: 'dshpa-td-active' },
+                          h(
+                            'span',
+                            { title: typeof row.lastActiveAt === 'number' ? new Date(row.lastActiveAt).toLocaleString(active || undefined) : t('activeHint') },
+                            formatRelative(row.lastActiveAt, active),
+                          ),
                         ),
                         h('td', { className: 'dshpa-td-num' }, formatBytes(row.sizeBytes)),
                         h(
