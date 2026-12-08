@@ -18,6 +18,11 @@ archived session known to the workspace store:
 - the total size of all archived sessions,
 - dangling archive ids whose logs are already gone.
 
+Each row also offers **Export**, which streams one ZIP from the host:
+the session log, its subagent logs and every referenced attachment. The file is
+saved by the browser, so it is a second copy on another disk. An export is an
+archive, not a restorable session; DSH offers no import route.
+
 Each row also offers **Restore**, and the toolbar restores the selection. A
 restore only removes the archive marker: the log, the projection cache and the
 workspace membership slot stay untouched, so the session returns to its

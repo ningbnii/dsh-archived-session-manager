@@ -41,6 +41,8 @@ Host's in-memory state stays consistent; the plugin never rewrites
 ## Limitations
 
 - Deletion is permanent. There is no trash, undo, or soft-delete window.
+- An export is a readable archive, not a restorable session: DSH has no import
+  route, so keeping a ZIP does not bring the session back into the sidebar.
 - Restoring does not bring back the pin that archiving dropped; pin the session
   again if you need it.
 - Attachments are not reclaimed; disk usage stays until they are cleaned by
@@ -103,6 +105,12 @@ when there is one, every deletable session otherwise.
    there is one, every deletable session otherwise. Type `DELETE`, confirm.
 5. The report shows how many sessions were deleted, how much space was freed,
    skipped entries with reasons, and dangling ids that were cleared.
+
+Each row can also be **exported**: the host streams one ZIP with the session
+log, its subagent logs and every referenced attachment. The download lands
+in your browser, so it is a copy on another disk — which is the point when
+you are reclaiming this one. Exports are archives, not a trash bin: the
+ZIP cannot be imported back as a session.
 
 Each row also offers **Restore**, and the toolbar restores the whole selection.
 A restore only removes the archive marker: the log, the projection cache and the

@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
     const { useEffect, useMemo, useState, useCallback, useRef } = React
 
     const ENDPOINT = '/api/purge-archived'
+    const EXPORT_ENDPOINT = '/api/session.export'
 
     const ZH = {
       title: '归档会话清理',
@@ -26,6 +27,13 @@ window.__ModuleLoader__.load({
       deleteScopeSelected: '彻底删除所选 ({n})',
       footHint: '删除不可恢复，附件不受影响。',
       restore: '还原',
+      export: '导出',
+      exportedNotice: '已下载 {name}（{size}）',
+      exportAuth: '登录状态已失效，请重新登录后再导出',
+      exportMissing: '会话日志已不存在，未生成压缩包',
+      exportEmpty: '导出结果为空，未下载',
+      exportNetwork: '导出中断，请重试',
+      exportFailed: '导出失败（HTTP {status}）',
       restoreSelected: '还原所选',
       restoredNotice: '已还原 {n} 个会话',
       columnActions: '操作',
@@ -79,6 +87,13 @@ window.__ModuleLoader__.load({
       deleteScopeSelected: 'Delete selected ({n})',
       footHint: 'Deletion is permanent. Attachments are unaffected.',
       restore: 'Restore',
+      export: 'Export',
+      exportedNotice: 'Downloaded {name} ({size})',
+      exportAuth: 'Your sign-in expired; sign in again to export',
+      exportMissing: 'The session log no longer exists; nothing was downloaded',
+      exportEmpty: 'The export was empty; nothing was downloaded',
+      exportNetwork: 'The export was interrupted; try again',
+      exportFailed: 'Export failed (HTTP {status})',
       restoreSelected: 'Restore selected',
       restoredNotice: 'Restored {n} session(s)',
       columnActions: 'Actions',
@@ -203,6 +218,33 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Filename from a Content-Disposition header, or a session-based fallback. */
+    function downloadName(disposition, id) {
+      if (typeof disposition === 'string') {
+        const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+        if (match) {
+          try {
+            return decodeURIComponent(match[1])
+          } catch {
+            return match[1]
+          }
+        }
+      }
+      return `session-${id}.zip`
+    }
+
+    /** Hand a blob to the browser download machinery. */
+    function saveBlob(blob, name) {
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+    }
+
     /** One POST to the Host route. */
     async function call(body) {
       const response = await fetch(ENDPOINT, {
@@ -276,7 +318,8 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
 .dshpa-table tbody tr.is-selected td:first-child{box-shadow:inset 2px 0 0 var(--p-ink)}
 .dshpa-th-check,.dshpa-td-check{width:40px;padding-right:4px}
 .dshpa-th-num,.dshpa-td-num{text-align:right;width:96px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dshpa-th-action,.dshpa-td-action{text-align:right;width:64px}
+.dshpa-th-action,.dshpa-td-action{text-align:right;width:116px}
+.dshpa-row-actions{display:flex;justify-content:flex-end;gap:10px}
 .dshpa-box{width:15px;height:15px;margin:0;accent-color:var(--p-ink);cursor:pointer;vertical-align:middle}
 .dshpa-box:disabled{cursor:default;opacity:.45}
 .dshpa-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -354,6 +397,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       const [busy, setBusy] = useState(false)
       const [restoring, setRestoring] = useState(false)
       const [revealing, setRevealing] = useState(null)
+      const [exporting, setExporting] = useState(null)
       const [notice, setNotice] = useState(null)
       const [result, setResult] = useState(null)
       const [actionError, setActionError] = useState(null)
@@ -449,6 +493,40 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
         }
       }
 
+      const exportSession = async (row) => {
+        if (exporting !== null) return
+        setExporting(row.id)
+        setActionError(null)
+        setNotice(null)
+        try {
+          const response = await fetch(
+            `${EXPORT_ENDPOINT}?sessionId=${encodeURIComponent(row.id)}&includeDescendants=true`,
+            { credentials: 'same-origin' },
+          )
+          if (!response.ok) {
+            if (!mounted.current) return
+            const reason = response.status === 401 || response.status === 403
+              ? 'auth'
+              : response.status === 404 ? 'missing' : 'failed'
+            setNotice({ kind: 'exportFailed', reason, status: response.status })
+            return
+          }
+          const blob = await response.blob()
+          if (!mounted.current) return
+          if (blob.size === 0) {
+            setNotice({ kind: 'exportFailed', reason: 'empty' })
+            return
+          }
+          const name = downloadName(response.headers.get('content-disposition'), row.id)
+          saveBlob(blob, name)
+          setNotice({ kind: 'exported', name, size: blob.size })
+        } catch {
+          if (mounted.current) setNotice({ kind: 'exportFailed', reason: 'network' })
+        } finally {
+          if (mounted.current) setExporting(null)
+        }
+      }
+
       const revealDir = async (row) => {
         if (revealing !== null) return
         setRevealing(row.id)
@@ -482,6 +560,27 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
       }, [confirming, busy])
 
       const canConfirm = typed.trim().toUpperCase() === L.confirmWord
+      const noticeFailed = notice !== null && notice.kind === 'exportFailed'
+      const noticeText = (value) => {
+        switch (value.kind) {
+          case 'restored':
+            return t('restoredNotice', { n: value.n })
+          case 'revealed':
+            return t('revealedNotice')
+          case 'copied':
+            return t('copiedNotice', { path: value.path })
+          case 'copyFailed':
+            return t('copyFailedNotice', { path: value.path })
+          case 'exported':
+            return t('exportedNotice', { name: value.name, size: formatBytes(value.size) })
+          default:
+            if (value.reason === 'auth') return t('exportAuth')
+            if (value.reason === 'missing') return t('exportMissing')
+            if (value.reason === 'empty') return t('exportEmpty')
+            if (value.reason === 'network') return t('exportNetwork')
+            return t('exportFailed', { status: value.status || 0 })
+        }
+      }
       const totalBytes = state.data ? state.data.totalBytes : 0
       const orphanCount = state.data ? state.data.orphans.length : 0
       const allSelected = selectable.length > 0 && selectable.every((id) => selected.has(id))
@@ -548,11 +647,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
             ? h('div', { className: 'dshpa-alert error' }, h('strong', null, t('errorTitle')), ` — ${actionError}`)
             : null,
           notice
-            ? h('div', { className: 'dshpa-alert ok' }, notice.kind === 'restored'
-              ? t('restoredNotice', { n: notice.n })
-              : notice.kind === 'revealed'
-                ? t('revealedNotice')
-                : t(notice.kind === 'copied' ? 'copiedNotice' : 'copyFailedNotice', { path: notice.path }))
+            ? h('div', { className: `dshpa-alert ${noticeFailed ? 'error' : 'ok'}` }, noticeText(notice))
             : null,
 
           state.status === 'loading' ? h('div', { className: 'dshpa-empty' }, t('loading')) : null,
@@ -592,7 +687,7 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                       h('col', { style: { width: '26%' } }),
                       h('col', { style: { width: 96 } }),
                       h('col', { style: { width: 104 } }),
-                      h('col', { style: { width: 64 } }),
+                      h('col', { style: { width: 116 } }),
                     ),
                     h(
                       'thead',
@@ -676,12 +771,22 @@ body[data-ds-dark-theme] .dshpa-btn.danger{color:#17110F}
                         h(
                           'td',
                           { className: 'dshpa-td-action' },
-                          h('button', {
-                            type: 'button',
-                            className: 'dshpa-link',
-                            disabled: busy || restoring,
-                            onClick: () => restoreIds([row.id]),
-                          }, t('restore')),
+                          h(
+                            'div',
+                            { className: 'dshpa-row-actions' },
+                            h('button', {
+                              type: 'button',
+                              className: 'dshpa-link',
+                              disabled: busy || exporting !== null,
+                              onClick: () => exportSession(row),
+                            }, t('export')),
+                            h('button', {
+                              type: 'button',
+                              className: 'dshpa-link',
+                              disabled: busy || restoring,
+                              onClick: () => restoreIds([row.id]),
+                            }, t('restore')),
+                          ),
                         ),
                       )),
                     ),

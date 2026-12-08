@@ -62,3 +62,25 @@ test('one delete action whose scope follows the selection', () => {
   assert.equal(source.includes('allSelected ? selectNone() : selectAll()'), true)
   assert.equal(source.includes('dshpa-box'), true)
 })
+
+test('export downloads the host archive with descendants', () => {
+  assert.equal(source.includes("const EXPORT_ENDPOINT = '/api/session.export'"), true)
+  assert.equal(source.includes('includeDescendants=true'), true)
+  assert.equal(source.includes("credentials: 'same-origin'"), true)
+  assert.equal(source.includes('exportSession(row)'), true)
+  assert.equal(source.includes('function downloadName('), true)
+  assert.equal(source.includes('function saveBlob('), true)
+})
+
+test('export failures are classified and never silent', () => {
+  for (const key of ['exportAuth', 'exportMissing', 'exportEmpty', 'exportNetwork', 'exportFailed']) {
+    assert.equal(source.includes(`t('${key}'`), true, `${key} is not rendered`)
+  }
+  assert.equal(source.includes("kind: 'exportFailed'"), true)
+  assert.equal(source.includes("noticeFailed ? 'error' : 'ok'"), true)
+})
+
+test('export is not a gate on deletion', () => {
+  const dialog = source.slice(source.indexOf("className: 'dshpa-dialog'"), source.indexOf('dshpa-dialog-foot'))
+  assert.equal(/export/i.test(dialog), false, 'the confirmation dialog must stay free of export copy')
+})
