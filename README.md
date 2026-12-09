@@ -95,6 +95,10 @@ dsh plugin --profile web remove dsh-archived-session-manager
 
 ## Design
 
+![The panel, dark theme](https://raw.githubusercontent.com/ningbnii/dsh-archived-session-manager/main/assets/panel-dark.webp)
+
+![The panel, light theme](https://raw.githubusercontent.com/ningbnii/dsh-archived-session-manager/main/assets/panel-light.webp)
+
 A flat ledger rather than a card: hairlines, tabular sizes, mono ids, and one
 loud action. The delete button states its scope in its label — the selection
 when there is one, every deletable session otherwise.

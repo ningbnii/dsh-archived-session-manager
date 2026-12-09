@@ -74,6 +74,10 @@ dsh plugin --profile web remove dsh-archived-session-manager
 
 ## 长什么样
 
+![面板，深色主题](https://raw.githubusercontent.com/ningbnii/dsh-archived-session-manager/main/assets/panel-dark.webp)
+
+![面板，浅色主题](https://raw.githubusercontent.com/ningbnii/dsh-archived-session-manager/main/assets/panel-light.webp)
+
 不是卡片堆，而像一张结算单：细线、对齐的数字、等宽的 id，全场只有一个"会出声"的按钮——删除。按钮上写着你接下来到底要删多少条，所以你不用猜。
 
 ## 怎么用

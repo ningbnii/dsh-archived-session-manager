@@ -1,6 +1,6 @@
 {
   "name": "dsh-archived-session-manager",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Manage archived DeepSeek Harness sessions: preview and delete them permanently, restore, reveal the log directory, and export or import a session archive.",
   "license": "MIT",
   "type": "module",
@@ -38,7 +38,8 @@
     "docs",
     "icon.svg",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"
