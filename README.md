@@ -74,6 +74,13 @@ dsh plugin --profile web add dsh-archived-session-manager
 dsh web
 ```
 
+Straight from the repository:
+
+```bash
+dsh plugin --profile web add "github:ningbnii/dsh-archived-session-manager"
+dsh web
+```
+
 From a checkout (useful while developing):
 
 ```bash

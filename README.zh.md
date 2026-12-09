@@ -54,6 +54,13 @@ dsh plugin --profile web add dsh-archived-session-manager
 dsh web
 ```
 
+直接从 GitHub 装：
+
+```bash
+dsh plugin --profile web add "github:ningbnii/dsh-archived-session-manager"
+dsh web
+```
+
 从源码装（改代码时用这个）：
 
 ```bash
